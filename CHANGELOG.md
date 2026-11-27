@@ -15,7 +15,7 @@ First version.
 - Rules the GM can set: fading trails, whether a wrecked rider's trail stays, a lock-in timer, and ruling on the match once the sides are walled off (by who would be left running, each bike counted on its own floor).
 - Rider console with hotkeys, a preview of the planned move, and markers for where other bikes could get to.
 - Bike tokens in each rider's colour for the length of the match.
-- A sound while a bike moves, rising in pitch with its speed: five recorded engines (from Kenney's CC0 Sci-fi Sounds), three synthesised sounds, a file of your own, or none. A crunchy 8-bit crash when a bike wrecks.
+- A sound while a bike moves, rising in pitch with its speed: a recorded engine (from Kenney's CC0 Sci-fi Sounds), a file of your own, or none. A crunchy 8-bit crash when a bike wrecks.
 - Bikes move by their own "Drive" action and stay flat on the floor under Scorpious187's Token Movement.
 - A Game Over screen names the winning rider or team when a match ends.
 - Each round's wrecks and swerves, and the result, are reported in chat.

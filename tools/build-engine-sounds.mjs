@@ -30,10 +30,6 @@ const PEAK = 0.7;
 /** Loops the module ships, by the name it knows them as. */
 export const SHIPPED = {
   'engine-cycle': 'spaceEngine_002.ogg',
-  'engine-whirr': 'engineCircular_002.ogg',
-  'engine-whirr-high': 'engineCircular_004.ogg',
-  'engine-small': 'spaceEngineSmall_002.ogg',
-  'engine-low': 'spaceEngineLow_004.ogg',
 };
 
 const [packDir, auditionDir] = process.argv.slice(2);

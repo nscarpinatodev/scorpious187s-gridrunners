@@ -33,17 +33,10 @@
       },
       "bikeSound": {
         "Name": "Bike sound",
-        "Hint": "What the bikes sound like when they move. The engines are recordings; Hum, Whine and Pulse are made by the module. \"A file of your own\" plays the file chosen below. \"No sound\" also silences the crash when a bike wrecks.",
-        "hum": "Hum (synthesised low drone)",
-        "whine": "Whine (synthesised turbine)",
-        "pulse": "Pulse (synthesised buzzing motor)",
+        "Hint": "What the bikes sound like when they move: the built-in engine, a file of your own (chosen below), or nothing. \"No sound\" also silences the crash when a bike wrecks.",
         "custom": "A file of your own",
         "off": "No sound",
-        "engine-whirr": "Engine: whirr",
-        "engine-whirr-high": "Engine: high whirr",
-        "engine-small": "Engine: small",
-        "engine-low": "Engine: low",
-        "engine-cycle": "Engine: cycle"
+        "engine-cycle": "Engine"
       },
       "bikeSoundFile": {
         "Name": "Your own bike sound",

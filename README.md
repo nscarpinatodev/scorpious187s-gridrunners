@@ -78,7 +78,7 @@ The GM's console shows every rider. Click a rider's name to see its locked move 
 - With Scorpious187's HUD UI active, the windows take its colours.
 - Bikes travel by a movement action of their own, "Drive", which Scorpious187's Token Movement leaves alone: they stay flat on the floor and make no footsteps.
 - When a match ends, every client gets a Game Over screen in the arena's own style, naming the winning rider or team. A click or any key takes it away; each player can switch it off.
-- A bike hums while it moves, higher the faster it goes, and a wreck is a crunchy 8-bit crash. The GM picks the bike sound in the module settings (five recorded engines, three synthesised sounds, a file of your own, or none); each player sets their own volume. Credits for the recordings are in `assets/sounds/CREDITS.md`.
+- A bike hums while it moves, higher the faster it goes, and a wreck is a crunchy 8-bit crash. The GM picks the bike sound in the module settings (the built-in engine, a file of your own, or none); each player sets their own volume. Credits for the recordings are in `assets/sounds/CREDITS.md`.
 - If the GM reloads mid-round, the round's planning starts again: locked moves are kept in memory only, by design.
 
 ## For macros and other modules

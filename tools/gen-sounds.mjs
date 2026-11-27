@@ -23,27 +23,8 @@ const SECONDS = 2;
 const TAU = Math.PI * 2;
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sounds');
 
-const SOUNDS = {
-  // A low electric drone with a slow flutter.
-  hum: (t) => (Math.sin(TAU * 55 * t) + (0.8 * Math.sin(TAU * 110 * t)) + (0.5 * Math.sin(TAU * 165 * t))
-    + (0.35 * Math.sin(TAU * 220.5 * t)) + (0.2 * Math.sin(TAU * 330 * t)))
-    * (0.82 + (0.18 * Math.sin(TAU * 17 * t))),
-
-  // A brighter turbine whine that wavers in pitch.
-  whine: (t) => {
-    const waver = 2.5 * Math.sin(TAU * 6 * t);
-    return ((0.6 * Math.sin((TAU * 330 * t) + waver)) + (0.4 * Math.sin((TAU * 660.5 * t) + (2 * waver)))
-      + (0.25 * Math.sin((TAU * 990 * t) + (3 * waver))) + (0.3 * Math.sin(TAU * 110 * t)))
-      * (0.9 + (0.1 * Math.sin(TAU * 31 * t)));
-  },
-
-  // A buzzing motor: a sawtooth chopped into quick pulses.
-  pulse: (t) => {
-    let saw = 0;
-    for (let n = 1; n <= 14; n++) saw += Math.sin(TAU * 82.5 * n * t) / n;
-    return saw * (0.55 + (0.45 * Math.tanh(3 * Math.sin(TAU * 24 * t))));
-  },
-};
+// The bike sound is a recording now (see build-engine-sounds.mjs); only the crash is made here.
+const SOUNDS = {};
 
 function wav(samples) {
   const data = Buffer.alloc(samples.length * 2);

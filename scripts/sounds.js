@@ -22,13 +22,6 @@ import { guarded } from './logger.js';
  */
 export const BIKE_SOUNDS = Object.freeze({
   'engine-cycle': `modules/${MODULE_ID}/assets/sounds/engine-cycle.wav`,
-  hum: `modules/${MODULE_ID}/assets/sounds/hum.wav`,
-  whine: `modules/${MODULE_ID}/assets/sounds/whine.wav`,
-  pulse: `modules/${MODULE_ID}/assets/sounds/pulse.wav`,
-  'engine-whirr': `modules/${MODULE_ID}/assets/sounds/engine-whirr.wav`,
-  'engine-whirr-high': `modules/${MODULE_ID}/assets/sounds/engine-whirr-high.wav`,
-  'engine-small': `modules/${MODULE_ID}/assets/sounds/engine-small.wav`,
-  'engine-low': `modules/${MODULE_ID}/assets/sounds/engine-low.wav`,
 });
 
 /** What a wreck sounds like. */
