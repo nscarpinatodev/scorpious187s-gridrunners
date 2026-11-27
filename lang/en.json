@@ -1,0 +1,316 @@
+{
+  "GRIDRUNNERS": {
+    "Title": "Gridrunners",
+    "Drive": "Drive",
+    "Draw": "Nobody",
+    "Controls": {
+      "Open": "Gridrunners"
+    },
+    "Settings": {
+      "bikeSpeed": {
+        "Name": "Bike speed",
+        "Hint": "How fast the bikes travel when a round runs, in spaces a second. It only changes how the round looks."
+      },
+      "swerveDC": {
+        "Name": "Piloting difficulty",
+        "Hint": "The number piloting checks have to reach. Leave it at 0 to use the game system's own: the standard DC for the rider's level in Starfinder 2e, 12 for speed and 15 to swerve in D&D 5e, 11 elsewhere. Each swerve after a rider's first in a match is 2 harder."
+      },
+      "chatLog": {
+        "Name": "Report rounds in chat",
+        "Hint": "Post each round's wrecks and swerves, and the result of the match, to chat."
+      },
+      "showReach": {
+        "Name": "Show where other bikes could go",
+        "Hint": "While you pick a move, mark the spaces each other bike could reach this round."
+      },
+      "autoOpen": {
+        "Name": "Open the console when a match starts",
+        "Hint": "Open the rider console by itself when a match you have a bike in begins."
+      },
+      "debug": {
+        "Name": "Debug logging",
+        "Hint": "Write extra detail to the browser console."
+      },
+      "bikeSound": {
+        "Name": "Bike sound",
+        "Hint": "What the bikes sound like when they move. The engines are recordings; Hum, Whine and Pulse are made by the module. \"A file of your own\" plays the file chosen below. \"No sound\" also silences the crash when a bike wrecks.",
+        "hum": "Hum (synthesised low drone)",
+        "whine": "Whine (synthesised turbine)",
+        "pulse": "Pulse (synthesised buzzing motor)",
+        "custom": "A file of your own",
+        "off": "No sound",
+        "engine-whirr": "Engine: whirr",
+        "engine-whirr-high": "Engine: high whirr",
+        "engine-small": "Engine: small",
+        "engine-low": "Engine: low",
+        "engine-cycle": "Engine: cycle"
+      },
+      "bikeSoundFile": {
+        "Name": "Your own bike sound",
+        "Hint": "A sound file to loop while a bike moves, used when the bike sound above is set to a file of your own. A short, even drone loops best. Its pitch rises with the bike's speed."
+      },
+      "bikeVolume": {
+        "Name": "Bike volume",
+        "Hint": "How loud the bikes and their crashes are for you. 0 is silent. The Interface volume slider applies as well."
+      },
+      "gameOverScreen": {
+        "Name": "Game Over screen",
+        "Hint": "When a match ends, cover the board with a Game Over screen naming the winner. A click or any key takes it away."
+      },
+      "anyScene": {
+        "Name": "Allow matches on any scene",
+        "Hint": "Off, match setup always works on an arena the module built: opened from another scene it takes you to your arena, building one if there is none, so a scene you were looking at is never changed by accident. On, setup stays on the scene you are viewing and a match can be played on it, with its walls as barriers."
+      }
+    },
+    "Keys": {
+      "north": "Head up the map",
+      "east": "Head right",
+      "south": "Head down the map",
+      "west": "Head left",
+      "gear1": "First gear",
+      "gear2": "Second gear",
+      "gear3": "Third gear",
+      "boost": "Boost on or off",
+      "lock": "Lock in the move",
+      "surge": "Use one more spare space"
+    },
+    "Mode": {
+      "teams": "Teams",
+      "ffa": "Everyone for themselves"
+    },
+    "Team": {
+      "a": "Cyan",
+      "b": "Orange",
+      "c": "Green",
+      "d": "Magenta"
+    },
+    "Size": {
+      "small": "Small ({cols} by {rows})",
+      "medium": "Medium ({cols} by {rows})",
+      "large": "Large ({cols} by {rows})"
+    },
+    "Layout": {
+      "open": "Open floor",
+      "pillars": "Pillars",
+      "cross": "Cross",
+      "scatter": "Scatter (mirrored)",
+      "random": "Random"
+    },
+    "Palette": {
+      "circuit": "Circuit (cyan)",
+      "ember": "Ember (orange)",
+      "violet": "Ultraviolet",
+      "mono": "Whiteline"
+    },
+    "Trail": {
+      "0": "Stay all match",
+      "12": "Last 12 spaces",
+      "24": "Last 24 spaces"
+    },
+    "Wreck": {
+      "vanish": "Vanishes",
+      "stay": "Stays as a wall"
+    },
+    "Difficulty": {
+      "easy": "easy",
+      "normal": "normal",
+      "hard": "hard"
+    },
+    "Pilot": {
+      "player": "Player",
+      "gm": "GM",
+      "auto": "Autopilot, {level}"
+    },
+    "PilotChoice": {
+      "player": "Its player",
+      "gm": "The GM",
+      "easy": "Autopilot: easy",
+      "normal": "Autopilot: normal",
+      "hard": "Autopilot: hard"
+    },
+    "Steer": {
+      "-1": "Left",
+      "0": "Straight",
+      "1": "Right"
+    },
+    "Status": {
+      "Choosing": "Choosing",
+      "Locked": "Locked in",
+      "Moving": "Moving",
+      "Wrecked": "Wrecked",
+      "Winner": "Winner",
+      "Riding": "Out"
+    },
+    "Console": {
+      "Title": "Gridrunners",
+      "NoMatch": "No match is being played on this scene.",
+      "OpenSetup": "Set up a match",
+      "Round": "Round {round}",
+      "TimerHint": "Seconds left to lock in. A rider who has not chosen goes straight on at the same gear.",
+      "Steer": "Steer",
+      "Gear": "Gear",
+      "GearDown": "Gear down",
+      "GearUp": "Gear up",
+      "GearOne": "Gear {gear}: {spaces} space",
+      "GearMany": "Gear {gear}: {spaces} spaces",
+      "Boost": "Boost",
+      "BoostButton": "+2 spaces",
+      "Charges": "{left} of {of} left",
+      "SwerveReady": "Swerve check ready",
+      "SwerveSpent": "Swerve check used",
+      "Lock": "Lock in",
+      "LockAnyway": "Lock in anyway",
+      "Change": "Change move",
+      "Pick": "Pick a move for {name}, then lock it in.",
+      "Crash": "This move ends in a crash.",
+      "Waiting": "Locked in. Waiting for the others.",
+      "Moving": "Bikes are moving.",
+      "PickRider": "Pick a rider below to see or change its move.",
+      "Out": "Your bike is out. Watching the rest.",
+      "Watching": "Watching the match.",
+      "Run": "Run now",
+      "RunHint": "Run the round without waiting. Riders who have not locked in go straight on.",
+      "Setup": "Setup",
+      "End": "End match",
+      "EndTitle": "End the match?",
+      "EndText": "The trails are cleared and the tokens get their own art back. If the match lined them up, they go back to where they stood.",
+      "Piloting": "Piloting check",
+      "Check": "{label} {total} against DC {dc}: {result}.",
+      "SurgeUse": "spare spaces to use",
+      "SurgeDown": "Use one fewer spare space",
+      "SurgeUp": "Use one more spare space",
+      "SpareHint": "Spare spaces from this round's piloting check",
+      "SwerveMany": "Swerves tried: {tries}. The next is harder.",
+      "SealedOn": "Walled Off check: on",
+      "SealedOff": "Walled Off check: off",
+      "SealedHint": "Switch the Walled Off check for this match. Off, the match is played to the last bike.",
+      "SealedPlayOn": "Take the ruling back and play on",
+      "SealedPlayOnHint": "This match was ended by the Walled Off check. Switch the check off and carry on from where it stopped."
+    },
+    "Setup": {
+      "Title": "Gridrunners: match setup",
+      "Arena": "Arena",
+      "Name": "Name",
+      "NamePlaceholder": "Named for you if left empty",
+      "ArenaName": "Gridrunners: {layout}",
+      "Size": "Size",
+      "Layout": "Layout",
+      "Palette": "Colours",
+      "Build": "Build a new arena",
+      "Viewing": "You are looking at",
+      "SceneGenerated": "It is an arena {cols} by {rows} spaces.",
+      "ScenePlain": "It was not built here, so the whole map is the arena ({cols} by {rows} spaces) and its walls are barriers.",
+      "NoScene": "Build an arena, or open a scene to play on.",
+      "Rules": "Rules",
+      "Mode": "Sides",
+      "Trails": "Trails",
+      "Wrecks": "A wrecked rider's trail",
+      "Timer": "Seconds to lock in (0: no limit)",
+      "Swerve": "Swerve checks",
+      "SwerveHint": "A rider about to wreck rolls piloting to pull up short instead. A success stops the bike where it is, in first gear; a critical success keeps its gear. With a check at every crash, each one after a rider's first is 2 harder.",
+      "Stats": "Sheets set the bikes",
+      "StatsHint": "Boost charges come from the character: 2, 3 or 4 by Piloting rank in Starfinder 2e, by Dexterity in D&D 5e. Autopilots get them by difficulty. Off, every bike has 3.",
+      "Sealed": "Walled Off check",
+      "SealedHint": "On: once no bike can get onto floor an opposing bike can reach, the match is ended and ruled on by working out who would be left running. Each bike is good for one more round per open space in its own pocket; floor is not pooled across a team. When a bike runs out, its trail goes (if wrecked trails vanish) and the floor behind it opens for the bikes beside it. If that would let opposing bikes meet again, the match plays on. Off: every match is played to the last bike. Not used while trails fade. The GM can also switch it during a match, from the console.",
+      "Place": "Line riders up",
+      "PlaceHint": "Move the riders to start lines along the walls. Off, they start where they stand, heading the way their tokens face.",
+      "Bikes": "Bike tokens",
+      "BikesHint": "Give every rider the module's bike art in their colour for the match. Their own art comes back when the match ends.",
+      "NoSheets": "This game system is not one the module reads sheets from, so every bike has 3 boost charges and piloting checks are a flat roll of 11 or better.",
+      "Riders": "Riders",
+      "AddPlayers": "Add the players' characters",
+      "AddDrone": "Add a GM rider",
+      "DroneActor": "Gridrunner",
+      "DroneName": "Runner {number}",
+      "Rider": "Rider",
+      "Driver": "Driven by",
+      "Team": "Team",
+      "Colour": "Colour",
+      "Charges": "Boosts",
+      "ChargesHint": "Boost charges. Leave empty to have them worked out.",
+      "TopGear": "Top gear",
+      "TopGearHint": "The highest gear the bike has. Leave empty for 3.",
+      "Include": "Include",
+      "TooBig": "(not 1 space)",
+      "NoTokens": "There are no tokens on this scene yet.",
+      "Running": "A match is running here. Starting again replaces it.",
+      "Start": "Start match",
+      "Surge": "Piloting check each round",
+      "SurgeHint": "At the start of every round each rider rolls piloting. A success gives one spare space to use that round, a critical success two. The rider chooses how many to use.",
+      "PickActor": "Choose who to add...",
+      "AddActor": "Add as a rider",
+      "OnlySelected": "Only the selected tokens",
+      "OnlySelectedHint": "Tick the tokens you have selected on the map and untick all the others.",
+      "RidersHelp": "Every token on this scene that takes up one space is listed below. Tick the ones riding in this match and untick the rest. To bring in someone who is not on the scene, choose them in the list above, or drag their actor from the sidebar onto this window.",
+      "BuildHint": "Make a new scene with this size, layout and colours, and show it to you.",
+      "Rebuild": "Redo this arena",
+      "RebuildHint": "Give the arena you are looking at this size, layout and colours. The scene and its tokens are kept. Random and Scatter come out different every time.",
+      "LayoutHint": "Open floor, Pillars and Cross are fixed shapes. Scatter throws barriers down at random, mirrored so both ends get the same floor. Random makes the whole layout up, with nothing mirrored: the start lines are kept clear and the floor is always in one piece, but one side may get the better of it.",
+      "DefaultArena": "Gridrunners Arena",
+      "PlainWarning": "This scene was not built as an arena. Starting a match here moves its tokens and changes their art until the match ends."
+    },
+    "Chat": {
+      "Round": "Round {round}",
+      "Swerve": "{name} swerves and pulls up short.",
+      "Roll": "({label} {total} against DC {dc})",
+      "Win": "{name} wins.",
+      "Draw": "Nobody is left. It is a draw.",
+      "Sealed": "Walled off. Rounds each bike had left: {floor}.",
+      "Wreck": {
+        "edge": "{name} hits the arena wall.",
+        "wall": "{name} hits a wall.",
+        "barrier": "{name} hits a barrier.",
+        "trail": "{name} hits {other}'s trail.",
+        "own": "{name} hits their own trail.",
+        "head-on": "{name} meets another bike head-on."
+      },
+      "SwerveClean": "{name} swerves clear without losing speed.",
+      "PlayOn": "The Walled Off ruling is taken back. The match plays on."
+    },
+    "Notify": {
+      "NoGM": "No GM is connected to run the match.",
+      "SquareOnly": "Gridrunners needs a square grid.",
+      "TwoRiders": "A match needs at least two riders.",
+      "TwoTeams": "A match needs riders on at least two teams.",
+      "BadStart": "{name} is not on an open space of the arena.",
+      "NoDragging": "That bike is in a match. Pick its move in the Gridrunners console.",
+      "NoCharacters": "Every player's character is on the scene already, or no player has one assigned.",
+      "BuildFailed": "The arena could not be built. See the console (F12) for why.",
+      "PickActor": "Choose who to add from the list first.",
+      "SelectTokens": "Select the riders' tokens on the map first.",
+      "AlreadyHere": "{name} is on this scene already.",
+      "ImportFirst": "{name} is in a compendium. Import it into the world first.",
+      "NoRoom": "There is no free space left on the arena.",
+      "WentToArena": "Gridrunners: showing you the arena \"{name}\". The scene you were on is untouched.",
+      "BuiltArena": "Gridrunners: this world had no arena, so \"{name}\" was built. The scene you were on is untouched.",
+      "ArenaOnly": "This scene was not built as a Gridrunners arena. Build an arena, or switch on \"Allow matches on any scene\" in the module settings."
+    },
+    "Swerve": {
+      "off": "None",
+      "once": "One a match",
+      "many": "Every crash, harder each time"
+    },
+    "Check": {
+      "Piloting": "Piloting",
+      "Dexterity": "Dexterity",
+      "DexSave": "Dexterity save",
+      "Autopilot": "Autopilot",
+      "Flat": "Flat roll"
+    },
+    "Degree": {
+      "0": "critical failure",
+      "1": "failure",
+      "2": "success",
+      "3": "critical success"
+    },
+    "GameOver": {
+      "Kicker": "Match complete · Round {round}",
+      "Title": "Game Over",
+      "Winner": "Winner",
+      "Team": "{name} team",
+      "Draw": "Draw",
+      "Sealed": "Walled off · rounds each bike had left",
+      "Continue": "Click to continue"
+    }
+  }
+}

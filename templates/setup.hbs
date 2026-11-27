@@ -1,0 +1,119 @@
+<div class="gr-setup">
+  <section class="gr-panel">
+    <h3>{{localize "GRIDRUNNERS.Setup.Arena"}}</h3>
+    <div class="gr-fields">
+      <label><span>{{localize "GRIDRUNNERS.Setup.Name"}}</span>
+        <input type="text" name="arena.name" value="{{config.arena.name}}" placeholder="{{localize 'GRIDRUNNERS.Setup.NamePlaceholder'}}">
+      </label>
+      <label><span>{{localize "GRIDRUNNERS.Setup.Size"}}</span>
+        <select name="arena.size">{{#each sizes}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label title="{{localize 'GRIDRUNNERS.Setup.LayoutHint'}}"><span>{{localize "GRIDRUNNERS.Setup.Layout"}}</span>
+        <select name="arena.layout">{{#each layouts}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label><span>{{localize "GRIDRUNNERS.Setup.Palette"}}</span>
+        <select name="arena.palette">{{#each palettes}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <button type="button" class="gr-btn" data-action="build" title="{{localize 'GRIDRUNNERS.Setup.BuildHint'}}"><i class="fa-solid fa-border-all"></i> {{localize "GRIDRUNNERS.Setup.Build"}}</button>
+      {{#if canRebuild}}
+        <button type="button" class="gr-btn" data-action="rebuild" title="{{localize 'GRIDRUNNERS.Setup.RebuildHint'}}"><i class="fa-solid fa-rotate"></i> {{localize "GRIDRUNNERS.Setup.Rebuild"}}</button>
+      {{/if}}
+    </div>
+    {{#if hasScene}}
+      <p class="gr-note">{{localize "GRIDRUNNERS.Setup.Viewing"}} <strong>{{sceneName}}</strong>. {{arenaNote}}</p>
+      {{#if plainScene}}<p class="gr-note warn">{{localize "GRIDRUNNERS.Setup.PlainWarning"}}</p>{{/if}}
+      {{#unless gridOk}}<p class="gr-note warn">{{localize "GRIDRUNNERS.Notify.SquareOnly"}}</p>{{/unless}}
+    {{else}}
+      <p class="gr-note">{{localize "GRIDRUNNERS.Setup.NoScene"}}</p>
+    {{/if}}
+  </section>
+
+  <section class="gr-panel">
+    <h3>{{localize "GRIDRUNNERS.Setup.Rules"}}</h3>
+    <div class="gr-fields">
+      <label><span>{{localize "GRIDRUNNERS.Setup.Mode"}}</span>
+        <select name="mode">{{#each modes}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label><span>{{localize "GRIDRUNNERS.Setup.Trails"}}</span>
+        <select name="rules.trail">{{#each trails}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label><span>{{localize "GRIDRUNNERS.Setup.Wrecks"}}</span>
+        <select name="rules.wreck">{{#each wrecks}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label title="{{localize 'GRIDRUNNERS.Setup.SwerveHint'}}"><span>{{localize "GRIDRUNNERS.Setup.Swerve"}}</span>
+        <select name="rules.swerve">{{#each swerves}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label><span>{{localize "GRIDRUNNERS.Setup.Timer"}}</span>
+        <input type="number" name="rules.timer" value="{{config.rules.timer}}" min="0" max="600" step="5">
+      </label>
+    </div>
+    <div class="gr-checks">
+      <label title="{{localize 'GRIDRUNNERS.Setup.SurgeHint'}}"><input type="checkbox" name="rules.surge" {{checked config.rules.surge}}> {{localize "GRIDRUNNERS.Setup.Surge"}}</label>
+      <label title="{{localize 'GRIDRUNNERS.Setup.StatsHint'}}"><input type="checkbox" name="stats" {{checked config.stats}}> {{localize "GRIDRUNNERS.Setup.Stats"}}</label>
+      <label title="{{localize 'GRIDRUNNERS.Setup.SealedHint'}}"><input type="checkbox" name="rules.sealed" {{checked config.rules.sealed}}> {{localize "GRIDRUNNERS.Setup.Sealed"}}</label>
+      <label title="{{localize 'GRIDRUNNERS.Setup.PlaceHint'}}"><input type="checkbox" name="place" {{checked config.place}}> {{localize "GRIDRUNNERS.Setup.Place"}}</label>
+      <label title="{{localize 'GRIDRUNNERS.Setup.BikesHint'}}"><input type="checkbox" name="bikes" {{checked config.bikes}}> {{localize "GRIDRUNNERS.Setup.Bikes"}}</label>
+    </div>
+    {{#if hasScene}}{{#unless sheets}}<p class="gr-note">{{localize "GRIDRUNNERS.Setup.NoSheets"}}</p>{{/unless}}{{/if}}
+  </section>
+
+  {{#if hasScene}}
+    <section class="gr-panel">
+      <h3>{{localize "GRIDRUNNERS.Setup.Riders"}} <small>{{riderCount}}</small></h3>
+      <div class="gr-row">
+        <button type="button" class="gr-btn" data-action="addPlayers"><i class="fa-solid fa-users"></i> {{localize "GRIDRUNNERS.Setup.AddPlayers"}}</button>
+        <button type="button" class="gr-btn" data-action="addDrone"><i class="fa-solid fa-robot"></i> {{localize "GRIDRUNNERS.Setup.AddDrone"}}</button>
+      </div>
+      <div class="gr-row gr-add">
+        <select data-add-actor aria-label="{{localize 'GRIDRUNNERS.Setup.PickActor'}}">
+          <option value="">{{localize "GRIDRUNNERS.Setup.PickActor"}}</option>
+          {{#each actorGroups}}
+            <optgroup label="{{label}}">
+              {{#each actors}}<option value="{{id}}">{{name}}</option>{{/each}}
+            </optgroup>
+          {{/each}}
+        </select>
+        <button type="button" class="gr-btn" data-action="addActor"><i class="fa-solid fa-plus"></i> {{localize "GRIDRUNNERS.Setup.AddActor"}}</button>
+        <button type="button" class="gr-btn" data-action="onlySelected" title="{{localize 'GRIDRUNNERS.Setup.OnlySelectedHint'}}"><i class="fa-solid fa-arrow-pointer"></i> {{localize "GRIDRUNNERS.Setup.OnlySelected"}}</button>
+      </div>
+      <p class="gr-note">{{localize "GRIDRUNNERS.Setup.RidersHelp"}}</p>
+      {{#if riders.length}}
+        <div class="gr-riders">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>{{localize "GRIDRUNNERS.Setup.Rider"}}</th>
+                <th>{{localize "GRIDRUNNERS.Setup.Driver"}}</th>
+                {{#if teams}}<th>{{localize "GRIDRUNNERS.Setup.Team"}}</th>{{/if}}
+                <th>{{localize "GRIDRUNNERS.Setup.Colour"}}</th>
+                <th title="{{localize 'GRIDRUNNERS.Setup.ChargesHint'}}">{{localize "GRIDRUNNERS.Setup.Charges"}}</th>
+                <th title="{{localize 'GRIDRUNNERS.Setup.TopGearHint'}}">{{localize "GRIDRUNNERS.Setup.TopGear"}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each riders}}
+                <tr class="{{#unless include}}off{{/unless}}">
+                  <td><input type="checkbox" name="riders.{{id}}.include" {{checked include}} {{#unless single}}disabled{{/unless}} aria-label="{{localize 'GRIDRUNNERS.Setup.Include'}} {{name}}"></td>
+                  <td class="gr-who"><img src="{{img}}" alt=""><span>{{name}}{{#unless single}} <em>{{localize "GRIDRUNNERS.Setup.TooBig"}}</em>{{/unless}}{{#if owners}}<small>{{owners}}</small>{{/if}}</span></td>
+                  <td><select name="riders.{{id}}.pilot">{{#each pilots}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+                  {{#if ../teams}}<td><select name="riders.{{id}}.team">{{#each teamChoices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></td>{{/if}}
+                  <td><input type="color" name="riders.{{id}}.color" value="{{shownColor}}"></td>
+                  <td><input type="number" name="riders.{{id}}.charges" value="{{charges}}" placeholder="{{autoCharges}}" min="0" max="9" step="1"></td>
+                  <td><input type="number" name="riders.{{id}}.maxGear" value="{{maxGear}}" placeholder="3" min="1" max="5" step="1"></td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <p class="gr-note">{{localize "GRIDRUNNERS.Setup.NoTokens"}}</p>
+      {{/if}}
+    </section>
+
+    <footer class="gr-foot">
+      {{#if running}}<span class="gr-note warn">{{localize "GRIDRUNNERS.Setup.Running"}}</span>{{/if}}
+      <button type="button" class="gr-btn gr-go" data-action="start" {{#unless gridOk}}disabled{{/unless}}><i class="fa-solid fa-flag-checkered"></i> {{localize "GRIDRUNNERS.Setup.Start"}}</button>
+    </footer>
+  {{/if}}
+</div>

@@ -1,0 +1,99 @@
+<div class="gr-console">
+  {{#unless active}}
+    <p class="gr-status">{{localize "GRIDRUNNERS.Console.NoMatch"}}</p>
+    {{#if isGM}}
+      <button type="button" class="gr-btn" data-action="setup"><i class="fa-solid fa-flag-checkered"></i> {{localize "GRIDRUNNERS.Console.OpenSetup"}}</button>
+    {{/if}}
+  {{else}}
+    <header class="gr-head">
+      <span class="gr-round">{{roundLabel}}</span>
+      {{#if timed}}<span class="gr-timer" title="{{localize 'GRIDRUNNERS.Console.TimerHint'}}"><i class="fa-solid fa-hourglass-half"></i> <span data-timer>&nbsp;</span></span>{{/if}}
+    </header>
+    <p class="gr-status {{#if crash}}warn{{/if}} {{#if over}}over{{/if}}">{{status}}</p>
+
+    {{#if me}}
+      <section class="gr-controls" style="--rider: {{me.color}}">
+        <h3><span class="gr-chip"></span>{{me.name}}</h3>
+
+        <div class="gr-group">
+          <span class="gr-label">{{localize "GRIDRUNNERS.Console.Steer"}}</span>
+          <div class="gr-row">
+            {{#each me.steers}}
+              <button type="button" class="gr-btn gr-steer {{#if active}}on{{/if}}" data-action="steer" data-steer="{{steer}}" aria-pressed="{{active}}" {{#unless ../me.planning}}disabled{{/unless}}>
+                <i class="fa-solid fa-arrow-up" style="transform: rotate({{rotation}}deg)"></i>
+                <span>{{label}}</span>
+              </button>
+            {{/each}}
+          </div>
+        </div>
+
+        <div class="gr-group">
+          <span class="gr-label">{{localize "GRIDRUNNERS.Console.Gear"}}</span>
+          <div class="gr-row">
+            <button type="button" class="gr-btn gr-square" data-action="gear" data-step="-1" aria-label="{{localize 'GRIDRUNNERS.Console.GearDown'}}" {{#unless me.canDown}}disabled{{/unless}}>&minus;</button>
+            <span class="gr-pips">{{#each me.gearPips}}<i class="gr-pip {{#if on}}on{{/if}}"></i>{{/each}}</span>
+            <button type="button" class="gr-btn gr-square" data-action="gear" data-step="1" aria-label="{{localize 'GRIDRUNNERS.Console.GearUp'}}" {{#unless me.canUp}}disabled{{/unless}}>+</button>
+            <span class="gr-readout">{{me.gearText}}</span>
+          </div>
+        </div>
+
+        <div class="gr-group">
+          <span class="gr-label">{{localize "GRIDRUNNERS.Console.Boost"}}</span>
+          <div class="gr-row">
+            <button type="button" class="gr-btn {{#if me.boost}}on{{/if}}" data-action="boost" aria-pressed="{{me.boost}}" {{#unless me.canBoost}}disabled{{/unless}}>{{localize "GRIDRUNNERS.Console.BoostButton"}}</button>
+            <span class="gr-pips">{{#each me.energyPips}}<i class="gr-pip energy {{#if on}}on{{/if}}"></i>{{/each}}</span>
+            <span class="gr-readout">{{me.energyText}}</span>
+          </div>
+        </div>
+
+        {{#if me.checkText}}
+          <div class="gr-group">
+            <span class="gr-label">{{localize "GRIDRUNNERS.Console.Piloting"}}</span>
+            <p class="gr-readout">{{me.checkText}}</p>
+            {{#if me.surgeMax}}
+              <div class="gr-row">
+                <button type="button" class="gr-btn gr-square" data-action="surge" data-step="-1" aria-label="{{localize 'GRIDRUNNERS.Console.SurgeDown'}}" {{#unless me.canSurgeDown}}disabled{{/unless}}>&minus;</button>
+                <span class="gr-pips">{{#each me.surgePips}}<i class="gr-pip surge {{#if on}}on{{/if}}"></i>{{/each}}</span>
+                <button type="button" class="gr-btn gr-square" data-action="surge" data-step="1" aria-label="{{localize 'GRIDRUNNERS.Console.SurgeUp'}}" {{#unless me.canSurgeUp}}disabled{{/unless}}>+</button>
+                <span class="gr-readout">{{localize "GRIDRUNNERS.Console.SurgeUse"}}</span>
+              </div>
+            {{/if}}
+          </div>
+        {{/if}}
+
+        {{#if me.swerveText}}<p class="gr-readout">{{me.swerveText}}</p>{{/if}}
+
+        <button type="button" class="gr-btn gr-go {{#if me.crash}}danger{{/if}}" data-action="lock" {{#unless me.planning}}disabled{{/unless}}>{{me.lockLabel}}</button>
+      </section>
+    {{/if}}
+
+    <ol class="gr-roster">
+      {{#each riders}}
+        <li class="gr-rider {{#if dead}}dead{{/if}} {{#if selected}}selected{{/if}}" style="--rider: {{color}}">
+          <span class="gr-chip"></span>
+          {{#if drivable}}
+            <button type="button" class="gr-name" data-action="select" data-rider-id="{{id}}">{{name}}</button>
+          {{else}}
+            <span class="gr-name">{{name}}</span>
+          {{/if}}
+          <span class="gr-nums">G{{gear}}{{#if surge}}<b class="gr-spare" title="{{localize 'GRIDRUNNERS.Console.SpareHint'}}">+{{surge}}</b>{{/if}} · {{energy}}<i class="fa-solid fa-bolt"></i>{{#if swerve}} · <i class="fa-solid fa-shield-halved" title="{{localize 'GRIDRUNNERS.Console.SwerveReady'}}"></i>{{/if}}</span>
+          <span class="gr-driver">{{driver}}</span>
+          <span class="gr-state {{statusClass}}">{{status}}</span>
+        </li>
+      {{/each}}
+    </ol>
+
+    {{#if isGM}}
+      <footer class="gr-gm">
+        <button type="button" class="gr-btn" data-action="run" {{#unless planning}}disabled{{/unless}} title="{{localize 'GRIDRUNNERS.Console.RunHint'}}"><i class="fa-solid fa-forward"></i> {{localize "GRIDRUNNERS.Console.Run"}}</button>
+        <button type="button" class="gr-btn" data-action="setup"><i class="fa-solid fa-flag-checkered"></i> {{localize "GRIDRUNNERS.Console.Setup"}}</button>
+        <button type="button" class="gr-btn danger" data-action="end"><i class="fa-solid fa-stop"></i> {{localize "GRIDRUNNERS.Console.End"}}</button>
+        <button type="button" class="gr-btn gr-wide {{#if sealedOn}}on{{/if}}" data-action="sealed" aria-pressed="{{sealedOn}}" {{#if fading}}disabled{{/if}}
+          title="{{#if ruled}}{{localize 'GRIDRUNNERS.Console.SealedPlayOnHint'}}{{else}}{{localize 'GRIDRUNNERS.Console.SealedHint'}}{{/if}}">
+          <i class="fa-solid fa-border-none"></i>
+          {{#if ruled}}{{localize "GRIDRUNNERS.Console.SealedPlayOn"}}{{else}}{{#if sealedOn}}{{localize "GRIDRUNNERS.Console.SealedOn"}}{{else}}{{localize "GRIDRUNNERS.Console.SealedOff"}}{{/if}}{{/if}}
+        </button>
+      </footer>
+    {{/if}}
+  {{/unless}}
+</div>

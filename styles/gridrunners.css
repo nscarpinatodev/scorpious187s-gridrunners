@@ -1,0 +1,296 @@
+/*
+ * Gridrunners windows. Colours follow Scorpious187's HUD UI when it is dressing
+ * the interface (its --sfh-* palette on <body>) and fall back to the module's
+ * own cyan-on-black otherwise.
+ */
+.gridrunners-app {
+  --gr-hot: var(--sfh-hot, #3fd8ff);
+  --gr-acc: var(--sfh-acc, #ff9a2e);
+  --gr-bad: var(--sfh-bad, #ff5a4a);
+  --gr-text: var(--sfh-text, #cfeaf5);
+  --gr-bright: var(--sfh-bright, #f2fbff);
+  --gr-dim: var(--sfh-dim, #7fa9bb);
+  --gr-line: var(--sfh-line, rgb(63 216 255 / 40%));
+  --gr-panel: var(--sfh-panel, rgb(5 10 17 / 94%));
+  --gr-ink: #04090f;
+}
+
+.gridrunners-app .window-content {
+  background: var(--gr-panel);
+  color: var(--gr-text);
+  padding: 12px;
+  font-size: 13px;
+}
+
+.gridrunners-app h3 {
+  margin: 0;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gr-bright);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gridrunners-app h3 small { color: var(--gr-dim); font-weight: 400; }
+
+.gridrunners-app .gr-btn {
+  width: auto;
+  min-height: 32px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--gr-hot);
+  border: 1px solid var(--gr-hot);
+  border-radius: 2px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: none;
+}
+.gridrunners-app .gr-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--gr-hot) 16%, transparent); }
+.gridrunners-app .gr-btn:disabled { opacity: 0.38; cursor: default; }
+.gridrunners-app .gr-btn.on,
+.gridrunners-app .gr-btn.gr-go { background: var(--gr-hot); color: var(--gr-ink); }
+.gridrunners-app .gr-btn.danger { border-color: var(--gr-bad); color: var(--gr-bad); }
+.gridrunners-app .gr-btn.gr-go.danger { background: var(--gr-bad); color: var(--gr-ink); }
+.gridrunners-app .gr-btn.gr-go { min-height: 38px; font-size: 13px; }
+.gridrunners-app .gr-btn.gr-square { width: 32px; padding: 0; font-size: 18px; }
+.gridrunners-app :is(.gr-btn, .gr-name, input, select):focus-visible { outline: 2px solid var(--gr-acc); outline-offset: 2px; }
+
+.gridrunners-app .gr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gridrunners-app .gr-label,
+.gridrunners-app .gr-fields label > span {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gr-dim);
+}
+.gridrunners-app .gr-readout { font-size: 12px; color: var(--gr-text); font-variant-numeric: tabular-nums; margin: 0; }
+.gridrunners-app .gr-note { margin: 0; font-size: 12px; color: var(--gr-dim); }
+.gridrunners-app .warn { color: var(--gr-bad); }
+.gridrunners-app .gr-chip { width: 8px; height: 22px; background: var(--rider); box-shadow: 0 0 8px var(--rider); flex: none; }
+
+/* ---------- console ---------- */
+.gr-console { display: flex; flex-direction: column; gap: 12px; }
+.gr-console .gr-head { display: flex; justify-content: space-between; align-items: baseline; }
+.gr-console .gr-round { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gr-hot); }
+.gr-console .gr-timer { font-size: 15px; font-weight: 700; color: var(--gr-bright); font-variant-numeric: tabular-nums; }
+.gr-console .gr-status { margin: 0; color: var(--gr-bright); min-height: 2.6em; }
+.gr-console .gr-status.over { font-size: 15px; font-weight: 700; color: var(--gr-hot); }
+.gr-console .gr-controls {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px; border: 1px solid var(--gr-line);
+}
+.gr-console .gr-group { display: flex; flex-direction: column; gap: 5px; }
+.gr-console .gr-steer { flex: 1 1 0; flex-direction: column; min-height: 48px; padding: 6px 4px; }
+.gr-console .gr-steer i { font-size: 15px; }
+.gr-console .gr-pips { display: inline-flex; gap: 5px; padding: 0 4px; }
+.gr-console .gr-pip { width: 11px; height: 18px; border: 1px solid var(--gr-hot); transform: skewX(-14deg); }
+.gr-console .gr-pip.on { background: var(--gr-hot); box-shadow: 0 0 8px var(--gr-hot); }
+.gr-console .gr-pip.energy { border-color: var(--gr-acc); }
+.gr-console .gr-pip.energy.on { background: var(--gr-acc); box-shadow: 0 0 8px var(--gr-acc); }
+.gr-console .gr-pip.surge { border-color: var(--gr-bright); }
+.gr-console .gr-pip.surge.on { background: var(--gr-bright); box-shadow: 0 0 8px var(--gr-bright); }
+.gr-console .gr-spare { color: var(--gr-bright); font-weight: 700; margin-left: 1px; }
+
+.gr-console .gr-roster { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--gr-line); }
+.gr-console .gr-rider {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 1px 8px; align-items: center;
+  padding: 6px 4px; border-bottom: 1px solid color-mix(in srgb, var(--gr-line) 45%, transparent);
+}
+.gr-console .gr-rider .gr-chip { grid-row: span 2; height: 28px; }
+.gr-console .gr-rider.selected { background: color-mix(in srgb, var(--gr-hot) 10%, transparent); }
+.gr-console .gr-rider.dead { opacity: 0.5; }
+.gr-console .gr-rider.dead .gr-chip { box-shadow: none; }
+.gr-console .gr-name {
+  all: unset; font-weight: 700; color: var(--gr-bright);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gr-console button.gr-name { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.gr-console .gr-nums { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.gr-console .gr-nums i { font-size: 10px; margin-left: 2px; color: var(--gr-acc); }
+.gr-console .gr-driver { font-size: 11px; color: var(--gr-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-console .gr-state { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; text-align: right; color: var(--gr-dim); }
+.gr-console .gr-state.locked, .gr-console .gr-state.winner { color: var(--gr-hot); }
+.gr-console .gr-state.moving { color: var(--gr-acc); }
+.gr-console .gr-state.wrecked { color: var(--gr-bad); }
+.gr-console .gr-gm { display: flex; flex-wrap: wrap; gap: 6px; }
+.gr-console .gr-gm .gr-btn { flex: 1 1 auto; }
+.gr-console .gr-gm .gr-btn.gr-wide { flex: 1 1 100%; }
+
+/* ---------- setup ---------- */
+.gr-setup { display: flex; flex-direction: column; gap: 14px; }
+.gr-setup .gr-panel { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--gr-line); }
+.gr-setup .gr-fields { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+.gr-setup .gr-fields label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 0; }
+.gr-setup .gr-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.gr-setup .gr-checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.gridrunners-setup :is(input[type="text"], input[type="number"], select) {
+  background: rgb(255 255 255 / 6%);
+  color: var(--gr-bright);
+  border: 1px solid var(--gr-line);
+  border-radius: 2px;
+  height: 30px;
+}
+.gridrunners-setup select option { background: #0a121c; color: #f2fbff; }
+.gr-setup .gr-riders { max-height: 300px; overflow-y: auto; }
+.gr-setup .gr-add select { flex: 1 1 200px; min-width: 0; max-width: 320px; }
+.gr-setup table { width: 100%; margin: 0; border: 0; background: none; border-collapse: collapse; }
+.gr-setup th {
+  text-align: left; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--gr-dim); padding: 4px 6px; background: none;
+}
+.gr-setup td { padding: 4px 6px; border-top: 1px solid color-mix(in srgb, var(--gr-line) 45%, transparent); background: none; }
+.gr-setup tr.off td:not(:first-child) { opacity: 0.4; }
+.gr-setup .gr-who { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.gr-setup .gr-who img { width: 30px; height: 30px; border: 0; object-fit: contain; flex: none; }
+.gr-setup .gr-who span { display: flex; flex-direction: column; color: var(--gr-bright); font-weight: 700; }
+.gr-setup .gr-who small, .gr-setup .gr-who em { color: var(--gr-dim); font-weight: 400; font-style: normal; font-size: 11px; }
+.gr-setup input[type="number"] { width: 58px; }
+.gr-setup input[type="color"] { width: 38px; height: 28px; padding: 0; border: 1px solid var(--gr-line); background: none; }
+.gr-setup .gr-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+
+/* ---------- chat ---------- */
+.gridrunners-chat h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.gridrunners-chat ul { margin: 0; padding-left: 1.2em; }
+
+/* ---------- game over ---------- */
+#gridrunners-gameover {
+  --gr-line: var(--sfh-hot, #3fd8ff);
+  --gr-text: #dbe9f2;
+  --gr-dim: #7f97a8;
+  --win: #f2f6ff;
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  cursor: pointer;
+  color: var(--gr-text);
+  font-family: "Signika", ui-sans-serif, sans-serif;
+  /* The arena's floor carried up over the board: dark, with a faint lit grid falling away from the middle. */
+  background:
+    radial-gradient(ellipse 70% 60% at center, transparent 0%, rgb(2 4 9 / 78%) 100%),
+    linear-gradient(color-mix(in srgb, var(--gr-line) 9%, transparent) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, color-mix(in srgb, var(--gr-line) 9%, transparent) 1px, transparent 1px) 0 0 / 64px 64px,
+    rgb(3 6 12 / 90%);
+  animation: gr-over-in 0.45s ease-out both;
+}
+#gridrunners-gameover .gr-over-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(880px, 100%);
+  padding: 44px 40px 36px;
+  text-align: center;
+  /* Lit corners only: a frame drawn with four short lines, not a box. */
+  background:
+    linear-gradient(var(--gr-line), var(--gr-line)) top left / 46px 1px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) top left / 1px 46px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) top right / 46px 1px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) top right / 1px 46px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) bottom left / 46px 1px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) bottom left / 1px 46px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) bottom right / 46px 1px no-repeat,
+    linear-gradient(var(--gr-line), var(--gr-line)) bottom right / 1px 46px no-repeat;
+}
+#gridrunners-gameover p,
+#gridrunners-gameover h1,
+#gridrunners-gameover ul,
+#gridrunners-gameover dl,
+#gridrunners-gameover dd { margin: 0; padding: 0; border: 0; }
+#gridrunners-gameover .gr-over-kicker,
+#gridrunners-gameover .gr-over-label,
+#gridrunners-gameover .gr-over-continue {
+  font-size: 12px;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em; /* the spacing after the last letter would pull the line off centre */
+  text-transform: uppercase;
+  color: var(--gr-dim);
+}
+#gridrunners-gameover .gr-over-title {
+  font-family: "Bruno Ace", "Signika", ui-sans-serif, sans-serif;
+  font-weight: 400;
+  font-size: clamp(26px, 6vw, 72px);
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  text-transform: uppercase;
+  color: #f4fbff;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--gr-line) 80%, transparent), 0 0 60px color-mix(in srgb, var(--gr-line) 45%, transparent);
+  animation: gr-over-title 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+#gridrunners-gameover .gr-over-rule {
+  width: 100%;
+  height: 1px;
+  margin: 8px 0 10px;
+  background: linear-gradient(90deg, transparent, var(--win) 18%, var(--win) 82%, transparent);
+  box-shadow: 0 0 12px var(--win);
+  animation: gr-over-rule 0.8s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+#gridrunners-gameover .gr-over-winner {
+  font-family: "Bruno Ace", "Signika", ui-sans-serif, sans-serif;
+  font-size: clamp(24px, 4.4vw, 54px);
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--win);
+  text-shadow: 0 0 22px color-mix(in srgb, var(--win) 70%, transparent);
+  animation: gr-over-rise 0.6s 0.45s ease-out both;
+}
+#gridrunners-gameover .gr-over-riders {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 26px;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--win) 78%, white);
+  animation: gr-over-rise 0.6s 0.6s ease-out both;
+}
+#gridrunners-gameover .gr-over-riders li { margin: 0; }
+#gridrunners-gameover .gr-over-riders li.out { opacity: 0.45; text-decoration: line-through; }
+#gridrunners-gameover .gr-over-scores {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  animation: gr-over-rise 0.6s 0.75s ease-out both;
+}
+#gridrunners-gameover .gr-over-scores dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; }
+#gridrunners-gameover .gr-over-scores dl > div { display: flex; flex-direction: column; gap: 2px; min-width: 96px; }
+#gridrunners-gameover .gr-over-scores dt {
+  font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--side); font-weight: 400;
+}
+#gridrunners-gameover .gr-over-scores dd {
+  font-family: "Bruno Ace", "Signika", ui-sans-serif, sans-serif;
+  font-size: 30px; line-height: 1; color: var(--side); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--side) 60%, transparent);
+}
+#gridrunners-gameover .gr-over-continue { margin-top: 22px; animation: gr-over-breathe 2.4s 1.2s ease-in-out infinite both; }
+
+@keyframes gr-over-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gr-over-title { from { opacity: 0; letter-spacing: 0.6em; text-indent: 0.6em; } to { opacity: 1; letter-spacing: 0.2em; text-indent: 0.2em; } }
+@keyframes gr-over-rule { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes gr-over-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes gr-over-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #gridrunners-gameover, #gridrunners-gameover * { animation: none !important; }
+}
