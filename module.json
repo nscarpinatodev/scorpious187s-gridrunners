@@ -2,7 +2,7 @@
   "id": "scorpious187s-gridrunners",
   "title": "Scorpious187's Gridrunners",
   "description": "A turn-based trail-bike duel played on a Foundry scene. Every rider picks a steer, a gear and whether to boost, and locks it in; then all the bikes run at once, each leaving a wall of light behind it. Touch a wall or a trail and you are out. Written with Starfinder 2e in mind: a Piloting check each round gives a rider spare speed, and Piloting checks let them swerve out of a crash. Builds its own neon arenas, plays in teams or everyone for themselves, and drives the GM's bikes on autopilot at three difficulties. Also reads D&D 5e sheets, and plays with flat rolls in other systems. Pathfinder 2e is not supported.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "url": "https://github.com/nscarpinatodev/scorpious187s-gridrunners",
   "manifest": "https://github.com/nscarpinatodev/scorpious187s-gridrunners/releases/latest/download/module.json",
   "download": "https://github.com/nscarpinatodev/scorpious187s-gridrunners/releases/download/v0.1.0/module.zip",

@@ -13,11 +13,11 @@
       },
       "swerveDC": {
         "Name": "Piloting difficulty",
-        "Hint": "The number piloting checks have to reach. Leave it at 0 to use the game system's own: the standard DC for the rider's level in Starfinder 2e, 12 for speed and 15 to swerve in D&D 5e, 11 elsewhere. Each swerve after a rider's first in a match is 2 harder."
+        "Hint": "Leave it at 0 to use the module's own numbers. The speed check each round is against DC 15 in Starfinder 2e, 12 in D&D 5e and 11 elsewhere. An evade check is against 15 (14 in D&D 5e, 10 where no sheet is read) plus 1 for every space the rider still had to cover when it was cut off. No DC goes by the rider's level. Any other number here takes the place of the speed check's DC and of the 15 an evade check starts from."
       },
       "chatLog": {
         "Name": "Report rounds in chat",
-        "Hint": "Post each round's wrecks and swerves, and the result of the match, to chat."
+        "Hint": "Post each round's wrecks and evades, and the result of the match, to chat."
       },
       "showReach": {
         "Name": "Show where other bikes could go",
@@ -56,15 +56,15 @@
       }
     },
     "Keys": {
-      "north": "Head up the map",
-      "east": "Head right",
-      "south": "Head down the map",
-      "west": "Head left",
+      "north": "Head up the map (or evade that way)",
+      "east": "Head right (or evade that way)",
+      "south": "Head down the map (or evade that way)",
+      "west": "Head left (or evade that way)",
       "gear1": "First gear",
       "gear2": "Second gear",
       "gear3": "Third gear",
       "boost": "Boost on or off",
-      "lock": "Lock in the move",
+      "lock": "Lock in the move (or roll to evade)",
       "surge": "Use one more spare space"
     },
     "Mode": {
@@ -149,8 +149,8 @@
       "Boost": "Boost",
       "BoostButton": "+2 spaces",
       "Charges": "{left} of {of} left",
-      "SwerveReady": "Swerve check ready",
-      "SwerveSpent": "Swerve check used",
+      "SwerveReady": "Evade check ready",
+      "SwerveSpent": "Evade check used",
       "Lock": "Lock in",
       "LockAnyway": "Lock in anyway",
       "Change": "Change move",
@@ -173,12 +173,14 @@
       "SurgeDown": "Use one fewer spare space",
       "SurgeUp": "Use one more spare space",
       "SpareHint": "Spare spaces from this round's piloting check",
-      "SwerveMany": "Swerves tried: {tries}. The next is harder.",
+      "SwerveMany": "Evade checks rolled: {tries}.",
       "SealedOn": "Walled Off check: on",
       "SealedOff": "Walled Off check: off",
       "SealedHint": "Switch the Walled Off check for this match. Off, the match is played to the last bike.",
       "SealedPlayOn": "Take the ruling back and play on",
-      "SealedPlayOnHint": "This match was ended by the Walled Off check. Switch the check off and carry on from where it stopped."
+      "SealedPlayOnHint": "This match was ended by the Walled Off check. Switch the check off and carry on from where it stopped.",
+      "Evading": "{name} made the check and is choosing how to evade.",
+      "AboutToCrash": "{name} is about to crash and gets one roll to evade."
     },
     "Setup": {
       "Title": "Gridrunners: match setup",
@@ -199,8 +201,8 @@
       "Trails": "Trails",
       "Wrecks": "A wrecked rider's trail",
       "Timer": "Seconds to lock in (0: no limit)",
-      "Swerve": "Swerve checks",
-      "SwerveHint": "A rider about to wreck rolls piloting to pull up short instead. A success stops the bike where it is, in first gear; a critical success keeps its gear. With a check at every crash, each one after a rider's first is 2 harder.",
+      "Swerve": "Evade checks",
+      "SwerveHint": "A rider is committed to the move it locked in. If another bike cuts it off during the round, the round holds and the rider is told a collision is imminent. They get one roll to evade: a piloting check against 15, plus 1 for every space they still had to cover (so a bike caught early in a long move has less time to react). If it fails and they have a Hero Point, they may spend it to roll again, once. On a success the rider chooses: stop, or turn left or right and finish the move that way. On a failure the bike wrecks. When two bikes go for the same space, the one going faster this round gets there first and rides through with no check; the other has to evade. At the same speed both have to check, and if both make it the right of way goes to the one that was faster last round, then to the higher check. There is no check for a wall, a barrier or a trail that was already there when the round began.",
       "Stats": "Sheets set the bikes",
       "StatsHint": "Boost charges come from the character: 2, 3 or 4 by Piloting rank in Starfinder 2e, by Dexterity in D&D 5e. Autopilots get them by difficulty. Off, every bike has 3.",
       "Sealed": "Walled Off check",
@@ -229,7 +231,7 @@
       "Running": "A match is running here. Starting again replaces it.",
       "Start": "Start match",
       "Surge": "Piloting check each round",
-      "SurgeHint": "At the start of every round each rider rolls piloting. A success gives one spare space to use that round, a critical success two. The rider chooses how many to use.",
+      "SurgeHint": "At the start of every round each rider rolls piloting against DC 15 (12 in D&D 5e, 11 where no sheet is read). A success gives one spare space to use that round, a critical success two. The rider chooses how many to use.",
       "PickActor": "Choose who to add...",
       "AddActor": "Add as a rider",
       "OnlySelected": "Only the selected tokens",
@@ -244,7 +246,6 @@
     },
     "Chat": {
       "Round": "Round {round}",
-      "Swerve": "{name} swerves and pulls up short.",
       "Roll": "({label} {total} against DC {dc})",
       "Win": "{name} wins.",
       "Draw": "Nobody is left. It is a draw.",
@@ -257,8 +258,28 @@
         "own": "{name} hits their own trail.",
         "head-on": "{name} meets another bike head-on."
       },
-      "SwerveClean": "{name} swerves clear without losing speed.",
-      "PlayOn": "The Walled Off ruling is taken back. The match plays on."
+      "PlayOn": "The Walled Off ruling is taken back. The match plays on.",
+      "Evade": {
+        "trail": {
+          "stop": "{name} is cut off by {other} and pulls up short.",
+          "clean": "{name} is cut off by {other} and pulls up short without losing speed.",
+          "left": "{name} is cut off by {other} and turns away to the left.",
+          "right": "{name} is cut off by {other} and turns away to the right."
+        },
+        "head-on": {
+          "stop": "{name} pulls up short of a head-on.",
+          "clean": "{name} pulls up short of a head-on without losing speed.",
+          "left": "{name} turns left out of a head-on.",
+          "right": "{name} turns right out of a head-on."
+        }
+      },
+      "RollHero": "({label} {total} against DC {dc}, rolled again with a Hero Point)",
+      "Way": {
+        "speed": "{name} gets to the space first and rides through.",
+        "last": "{name} was going faster last round, has the right of way and rides through.",
+        "roll": "{name} made the better check, has the right of way and rides through.",
+        "rolloff": "{name} wins the roll-off for the right of way and rides through."
+      }
     },
     "Notify": {
       "NoGM": "No GM is connected to run the match.",
@@ -281,7 +302,7 @@
     "Swerve": {
       "off": "None",
       "once": "One a match",
-      "many": "Every crash, harder each time"
+      "many": "Every time"
     },
     "Check": {
       "Piloting": "Piloting",
@@ -304,6 +325,28 @@
       "Draw": "Draw",
       "Sealed": "Walled off · rounds each bike had left",
       "Continue": "Click to continue"
+    },
+    "Evade": {
+      "Imminent": "Collision Imminent!",
+      "OneChance": "You are about to crash! You have one chance to survive!",
+      "RollButton": "Roll to Evade",
+      "Against": "{label} against DC {dc}: {base}, plus {spaces} for the spaces you still had to cover",
+      "HeroOne": "Hero Point available. Click the roll to spend it and roll again.",
+      "HeroMany": "{count} Hero Points available. Click the roll to spend one and roll again.",
+      "TakeCrash": "Take the crash",
+      "Title": "Evade",
+      "CutOff": "{name} · cut off by {other}",
+      "HeadOn": "{name} · head-on with {other}",
+      "AboutTo": "{name} is about to crash, and gets one roll to evade.",
+      "Choosing": "{name} made the check and is choosing how to evade.",
+      "Roll": "{label} {total} against DC {dc}: {result}.",
+      "Left": "Left",
+      "Right": "Right",
+      "Stop": "Stop",
+      "Shut": "Shut",
+      "Keys": "Click, or use the arrow keys. The arrow pointing back stops.",
+      "AgainstOne": "{label} against DC {dc}: {base}, plus 1 for the space you still had to cover",
+      "WithHero": "Rolled again with a Hero Point."
     }
   }
 }

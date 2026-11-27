@@ -14,6 +14,7 @@ import { openSetup, refreshSetup, buildArena, rebuildArena } from './setup.js';
 import { gearChoices } from './engine.js';
 import { registerBikeSounds, preloadBikeSound, BIKE_SOUNDS } from './sounds.js';
 import { announceGameOver, showGameOver, hideGameOver } from './gameover.js';
+import { refreshEvade, hideEvade, evadeKey, evadeConfirm } from './evade.js';
 import { log, guarded } from './logger.js';
 
 /* -------------------------------------------- */
@@ -64,28 +65,30 @@ function registerSettings() {
  * are left to whatever else is bound to them.
  */
 function registerKeys() {
-  const bind = (name, key, act) => game.keybindings.register(MODULE_ID, name, {
+  const bind = (name, key, act, first = null) => game.keybindings.register(MODULE_ID, name, {
     name: `GRIDRUNNERS.Keys.${name}`,
     editable: [{ key }],
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
-    onDown: () => guarded(`key ${name}`, () => (riderConsole().rendered ? act() : false), false),
+    onDown: () => guarded(`key ${name}`, () => !!first?.() || (riderConsole().rendered ? act() : false), false),
   });
-  const heading = (dir) => () => riderConsole().draft((now, rider) => {
+  const steer = (dir) => () => riderConsole().draft((now, rider) => {
     const turn = (dir - rider.dir + 4) % 4;
     if (turn === 2) return null; // no reversing
     return { steer: turn === 3 ? -1 : turn };
   });
-  bind('north', 'ArrowUp', heading(0));
-  bind('east', 'ArrowRight', heading(1));
-  bind('south', 'ArrowDown', heading(2));
-  bind('west', 'ArrowLeft', heading(3));
+  // A heading key answers an evade first, if this user has one to choose; that needs no console open.
+  const heading = (dir) => [steer(dir), () => evadeKey(dir)];
+  bind('north', 'ArrowUp', ...heading(0));
+  bind('east', 'ArrowRight', ...heading(1));
+  bind('south', 'ArrowDown', ...heading(2));
+  bind('west', 'ArrowLeft', ...heading(3));
   for (const gear of [1, 2, 3]) {
     bind(`gear${gear}`, `Digit${gear}`, () => riderConsole().draft((now, rider) => (gearChoices(rider).includes(gear) ? { gear } : null)));
   }
   bind('boost', 'KeyB', () => riderConsole().draft((now) => ({ boost: !now.boost })));
   // Spare spaces from the piloting check: one more each press, then back to none.
   bind('surge', 'KeyE', () => riderConsole().draft((now, rider) => ({ surge: now.surge >= (rider.surge || 0) ? 0 : now.surge + 1 })));
-  bind('lock', 'Enter', () => riderConsole().lock());
+  bind('lock', 'Enter', () => riderConsole().lock(), () => evadeConfirm());
 }
 
 /* -------------------------------------------- */
@@ -99,18 +102,32 @@ function openConsole() {
 
 /** The phase each scene's match was last seen in, to catch the moment one ends. */
 const phases = new WeakMap();
+/** How long the Game Over screen waits for the last wreck to be seen, in milliseconds. */
+const GAME_OVER_DELAY = 1900;
+let gameOverTimer = null;
 
 /** Redraw whatever shows the match, after the scene's flags changed. */
 function matchChanged(scene, hadMatch) {
   arenaView.refresh();
   refreshConsole();
   refreshSetup();
+  refreshEvade(scene);
   const match = getMatch(scene);
   const before = phases.get(scene);
   phases.set(scene, match?.state.phase ?? null);
   // The match has just ended: Game Over. A new match, or none, clears the screen.
-  if ((match?.state.phase === 'over') && before && (before !== 'over')) announceGameOver(match);
-  else if (match?.state.phase !== 'over') hideGameOver();
+  if ((match?.state.phase === 'over') && before && (before !== 'over')) {
+    // The last bike to wreck is still coming apart: let that be seen before the screen covers it.
+    const wrecked = (match.events ?? []).some((event) => event.type === 'wreck');
+    clearTimeout(gameOverTimer);
+    gameOverTimer = setTimeout(() => {
+      const now = canvas.scene === scene ? getMatch(scene) : null;
+      if ((now?.id === match.id) && (now.state.phase === 'over')) announceGameOver(now);
+    }, wrecked ? GAME_OVER_DELAY : 0);
+  } else if (match?.state.phase !== 'over') {
+    clearTimeout(gameOverTimer);
+    hideGameOver();
+  }
   if (!match || hadMatch || !game.settings.get(MODULE_ID, SETTINGS.autoOpen)) return;
   // A match has just started: put the console in front of anyone with a bike in it.
   if (game.user.isGM || match.state.riders.some((rider) => canDrive(scene, rider))) openConsole();
@@ -184,6 +201,7 @@ Hooks.on('canvasReady', () => {
   guarded('canvas attach', () => arenaView.attach());
   refreshConsole();
   refreshSetup();
+  refreshEvade(canvas.scene);
   // Arriving at a scene with a match under way: a rider with a move to make gets the console.
   guarded('console open', () => {
     const match = getMatch(canvas.scene);
@@ -209,7 +227,11 @@ Hooks.on('canvasReady', () => {
   if (match) seen.add(canvas.scene);
   phases.set(canvas.scene, match?.state.phase ?? null);
 });
-Hooks.on('canvasTearDown', () => hideGameOver());
+Hooks.on('canvasTearDown', () => {
+  clearTimeout(gameOverTimer);
+  hideGameOver();
+  hideEvade();
+});
 
 for (const hook of ['createToken', 'deleteToken']) Hooks.on(hook, () => refreshSetup());
 Hooks.on('updateToken', (token, changed) => {

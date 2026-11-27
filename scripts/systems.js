@@ -8,12 +8,17 @@
  *            boost charges the bike starts with (2, 3 or 4).
  *   speed    a Piloting check at the start of every round. A success gives
  *            one spare space to use that round, a critical success two.
- *   swerve   a Piloting check when the bike is about to wreck. A success
- *            pulls it up short in first gear; a critical success keeps its
- *            gear. Each try in a match is harder than the last.
+ *   evade    a Piloting check when another bike cuts the rider off during
+ *            a round. A success lets the rider stop, or turn left or right
+ *            and finish its move; a stop is in first gear unless the check
+ *            was a critical success. Its DC is 15 plus one for every space
+ *            the rider still had to cover when it was cut off: the less of
+ *            its move it had made, the less time it had to react. It does not
+ *            go by the rider's level. (In code the check's kind is still
+ *            'swerve'.)
  *
  * In D&D 5e Dexterity stands in: a Dexterity check for speed and a Dexterity
- * save to swerve. In any other system the roll is a flat d20. Pathfinder 2e is
+ * save to evade. In any other system the roll is a flat d20. Pathfinder 2e is
  * not supported: the module is not meant for it, so it gets the flat roll too.
  *
  * In Starfinder the roll is the system's own, so everything on the sheet that
@@ -39,15 +44,24 @@ export const CHARGES_BY_DIFFICULTY = Object.freeze({ easy: 2, normal: 3, hard: 4
 /** Spare spaces by degree of success: critical failure, failure, success, critical success. */
 export const SURGE_BY_DEGREE = Object.freeze([0, 0, 1, 2]);
 
-/** How much harder each swerve is than the one before it in the same match. */
-export const SWERVE_STEP = 2;
+/**
+ * What an evade check's DC starts from, before the spaces still to cover are
+ * added: 15 where a sheet's Piloting is rolled, and a little less where the
+ * roll has less behind it, so the easiest evade is as hard as it was.
+ */
+const EVADE_BASE = Object.freeze({ sf2e: 15, dnd5e: 14, other: 10, autopilot: 15 });
 
 /** What the module's own riders, which have no sheet worth reading, roll with. */
 const AUTOPILOT = Object.freeze({ dc: 15, modifier: { easy: 3, normal: 6, hard: 9 } });
 
-/** Starfinder 2e: the standard DC for a level. */
-const LEVEL_DC = [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50];
-const levelDC = (level) => (level < 0 ? 13 : LEVEL_DC[Math.min(Math.round(level) || 0, LEVEL_DC.length - 1)]);
+/**
+ * Starfinder 2e: what the speed check at the start of each round is against.
+ * One number for every rider, whatever their level: a DC that rose with the
+ * rider's level made the same bike harder to ride the more experienced its
+ * rider was, and put a spare space out of reach of a high-level character
+ * with no training.
+ */
+const SPEED_DC = 15;
 
 const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
 const t = (key) => game.i18n.localize(`GRIDRUNNERS.Check.${key}`);
@@ -77,9 +91,20 @@ const starfinder = {
     return {
       skill,
       mod: number(skill?.mod ?? skill?.check?.mod) ?? 0,
-      dc: levelDC(actorLevel(actor)),
+      dc: SPEED_DC,
       label: skill?.label ?? t('Piloting'),
     };
+  },
+  /** Hero Points a character has to spend on a reroll. Creatures have none. */
+  heroPoints(actor) {
+    if (actor.type !== 'character') return 0;
+    return Math.max(0, number(actor.system?.resources?.heroPoints?.value) ?? 0);
+  },
+  async spendHeroPoint(actor) {
+    const left = this.heroPoints(actor);
+    if (left < 1) return false;
+    await actor.update({ 'system.resources.heroPoints.value': left - 1 });
+    return true;
   },
 };
 
@@ -122,6 +147,26 @@ export function pilotTier(actor) {
   }
 }
 
+/** Hero Points an actor could spend to roll an evade check again. None outside Starfinder 2e. */
+export function heroPoints(actor) {
+  if (!actor || isDrone(actor)) return 0;
+  try {
+    return preset()?.heroPoints?.(actor) ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Spend one of an actor's Hero Points. Resolves to whether one was spent. */
+export async function spendHeroPoint(actor) {
+  if (!actor || isDrone(actor)) return false;
+  try {
+    return !!(await preset()?.spendHeroPoint?.(actor));
+  } catch {
+    return false;
+  }
+}
+
 /** The degree of success of a d20 total against a DC: 0 critical failure to 3 critical success. */
 export function degreeOf(total, dc, die) {
   let degree = total >= dc + 10 ? 3 : total >= dc ? 2 : total <= dc - 10 ? 0 : 1;
@@ -131,29 +176,62 @@ export function degreeOf(total, dc, die) {
 }
 
 /**
- * Roll a rider's piloting check.
- * @param {Actor|null} actor
- * @param {object} [options]
- * @param {'speed'|'swerve'} [options.kind]
- * @param {number} [options.tries]         Swerves already tried this match: each raises the DC
- * @param {string|null} [options.difficulty]  For a rider on autopilot: easy, normal or hard
- * @returns {Promise<{total: number, dc: number, degree: number, label: string, roll: Roll}>}
+ * The check a rider would make: what it adds, what it is called and the DC.
+ *
+ * The speed check each round is against one flat DC: 15 in Starfinder 2e and
+ * for an autopilot, 12 in D&D 5e, 11 elsewhere. No DC goes by the rider's
+ * level.
+ *
+ * An evade check is against a base (15 in Starfinder 2e and for autopilots, 14
+ * in D&D 5e, 10 elsewhere) plus `spaces`: the spaces the rider still had to
+ * cover when it was cut off.
+ *
+ * The world setting, if it is not 0, takes the place of the system's DC and of
+ * the evade check's base.
  */
-export async function pilotingCheck(actor, { kind = 'speed', tries = 0, difficulty = null } = {}) {
+function checkFor(actor, { kind = 'speed', spaces = 0, difficulty = null } = {}) {
   const fixed = Number(game.settings.get(MODULE_ID, SETTINGS.swerveDC)) || 0;
-  const harder = kind === 'swerve' ? tries * SWERVE_STEP : 0;
 
   let check = { mod: 0, dc: 11, label: t('Flat') };
+  let base = EVADE_BASE.other;
   if (!actor || isDrone(actor)) {
     check = { mod: AUTOPILOT.modifier[difficulty ?? 'normal'] ?? AUTOPILOT.modifier.normal, dc: AUTOPILOT.dc, label: t('Autopilot') };
+    base = EVADE_BASE.autopilot;
   } else if (preset()) {
     try {
       check = preset().check(actor, kind);
+      base = EVADE_BASE[game.system.id] ?? EVADE_BASE.other;
     } catch {
       // A flat roll will do.
     }
   }
-  const dc = (fixed > 0 ? fixed : check.dc) + harder;
+  if (kind !== 'swerve') return { ...check, dc: fixed > 0 ? fixed : check.dc };
+  if (fixed > 0) base = fixed;
+  const more = Math.max(0, Math.round(Number(spaces) || 0));
+  return { ...check, dc: base + more, base, spaces: more };
+}
+
+/**
+ * What a rider's piloting check would be against, without rolling it:
+ * `{dc, label}`, and for an evade check the `base` and the `spaces` added to it.
+ */
+export function pilotingDC(actor, options) {
+  const { dc, label, base, spaces } = checkFor(actor, options);
+  return { dc, label, base, spaces };
+}
+
+/**
+ * Roll a rider's piloting check.
+ * @param {Actor|null} actor
+ * @param {object} [options]
+ * @param {'speed'|'swerve'} [options.kind]
+ * @param {number} [options.spaces]        For an evade check: the spaces the rider still had to cover; each raises the DC
+ * @param {string|null} [options.difficulty]  For a rider on autopilot: easy, normal or hard
+ * @returns {Promise<{total: number, dc: number, degree: number, label: string, roll: Roll}>}
+ */
+export async function pilotingCheck(actor, { kind = 'speed', spaces = 0, difficulty = null } = {}) {
+  const check = checkFor(actor, { kind, spaces, difficulty });
+  const { dc } = check;
 
   // Starfinder rolls the skill itself, with everything on the sheet that bears on it.
   if (check.skill?.roll) {

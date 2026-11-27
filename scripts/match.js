@@ -11,7 +11,7 @@
 
 import { MODULE_ID, SETTINGS, MOVE_ACTION, BIKE_ART, PILOTS, MESSAGES } from './constants.js';
 import {
-  createMatch, resolveRound, endRound, autopilot, normalizeOrder, edgeKey, DIRS,
+  createMatch, resolveRound, endRound, autopilot, pickEvade, normalizeOrder, edgeKey, DIRS,
 } from './engine.js';
 import { startGrid } from './arena.js';
 import {
@@ -19,7 +19,8 @@ import {
   headingOf, canDrive, sideName,
 } from './state.js';
 import {
-  pilotTier, pilotingCheck, CHARGES_BY_TIER, CHARGES_BY_DIFFICULTY, EQUAL_CHARGES, SURGE_BY_DEGREE,
+  pilotTier, pilotingCheck, pilotingDC, heroPoints, spendHeroPoint,
+  CHARGES_BY_TIER, CHARGES_BY_DIFFICULTY, EQUAL_CHARGES, SURGE_BY_DEGREE,
 } from './systems.js';
 import { log, isPrimaryGM } from './logger.js';
 
@@ -28,6 +29,22 @@ const orders = new Map();
 let timer = null;
 let busy = false;
 let socket = null;
+/** The round being run, while one is. */
+let running = null;
+/** Goes up whenever a match is ended or replaced, so a round that was running for the old one knows to stop. */
+let epoch = 0;
+/** Riders whose evade is waiting on its rider: rider id to `{accepts, done}`, the answers it will take and what takes one. */
+const choosing = new Map();
+/** Seconds a rider has for each step of an evade, in a match with a round timer. */
+const EVADE_SECONDS = 20;
+/** How long everything holds while an autopilot's evade is shown, in milliseconds. */
+const EVADE_BEAT = 450;
+/** How long a rolled check stays on screen before what it leads to, in milliseconds: a pass, and a fail. */
+const ROLL_BEAT = { pass: 1000, fail: 1600 };
+const EVADE_CHOICES = ['stop', 'left', 'right'];
+/** What a round that has been stopped answers with, whatever was being asked. */
+const HALT = 'halt';
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 export function setSocket(router) {
   socket = router;
@@ -52,6 +69,7 @@ const HANDLERS = {
   run: ({ sceneId }, senderId) => gmOnly(senderId) && runRound(game.scenes.get(sceneId)),
   end: ({ sceneId }, senderId) => gmOnly(senderId) && endMatch(game.scenes.get(sceneId)),
   sealed: ({ sceneId, on }, senderId) => gmOnly(senderId) && setSealedRule(game.scenes.get(sceneId), on),
+  [MESSAGES.evade]: ({ sceneId, riderId, choice }, senderId) => chooseEvade(game.scenes.get(sceneId), riderId, choice, senderId),
 };
 
 const gmOnly = (userId) => !!game.users.get(userId)?.isGM;
@@ -129,11 +147,19 @@ async function placeTokens(scene, places) {
  * @param {Record<string, {name: string, color: string}>} config.teams
  * @param {object[]} config.riders               `{tokenId, team, pilot, difficulty, color, charges, maxGear}`
  */
+/** Stop a round that is being run, because its match is going away. */
+async function halt() {
+  epoch += 1;
+  for (const waiting of [...choosing.values()]) waiting.done(HALT);
+  if (running) await running.catch(() => {});
+}
+
 export async function startMatch(scene, config) {
   if (!scene || !isPrimaryGM()) return;
   if (!gridSupported(scene)) throw new Error(t('Notify.SquareOnly'));
   // A match moves tokens and changes their art. Not on a scene that was not built for it, unless the GM has said so.
   if (!getArena(scene).generated && !game.settings.get(MODULE_ID, SETTINGS.anyScene)) throw new Error(t('Notify.ArenaOnly'));
+  await halt();
   const old = getMatch(scene);
   if (old) await restoreTokens(scene, old);
 
@@ -229,6 +255,7 @@ export async function startMatch(scene, config) {
   })), { animate: false });
 
   const match = {
+    id: foundry.utils.randomID(),
     state,
     mode: config.mode,
     teams: teams ? config.teams : {},
@@ -286,6 +313,7 @@ async function restoreTokens(scene, match) {
 /** End the match on a scene and put the tokens back as they were. */
 export async function endMatch(scene) {
   if (!scene || !isPrimaryGM()) return;
+  await halt();
   const match = getMatch(scene);
   if (!match) return;
   clearTimeout(timer);
@@ -332,6 +360,7 @@ async function beginPlan(scene, match) {
   const { state } = match;
   state.phase = 'plan';
   match.locked = [];
+  match.evade = null;
 
   // Every rider's piloting check for the round: a success is spare spaces to use or not.
   match.checks = {};
@@ -402,23 +431,29 @@ export async function unlockOrder(scene, riderId, userId) {
   await setMatch(scene, match);
 }
 
-/** Send every bike along its move for the round, all at once and all at one speed. */
-async function moveBikes(scene, match, moves) {
+/**
+ * Ride every bike to where the round has got it so far, all at once and all at
+ * one speed. Every ride is a straight line: a bike only turns at the start of
+ * a round or when it evades, and the bikes are brought up to date before an
+ * evade is chosen.
+ */
+async function moveBikes(scene, match) {
+  const { size } = scene.dimensions;
   const instructions = {};
   const turns = [];
-  for (const [id, move] of Object.entries(moves)) {
-    const token = scene.tokens.get(id);
+  let longest = 0;
+  for (const rider of match.state.riders) {
+    const token = scene.tokens.get(rider.id);
     if (!token) continue;
-    const rotation = match.bikes ? { rotation: rotationOf(move.dir) } : {};
-    const last = move.cells.at(-1);
-    if (!last) {
-      if (match.bikes && (token._source.rotation !== rotation.rotation)) turns.push({ _id: id, ...rotation });
-      continue;
-    }
-    // Turn first, then go: the turn is made on the spot before the bike moves off.
-    if (match.bikes && (token._source.rotation !== rotation.rotation)) turns.push({ _id: id, ...rotation });
-    instructions[id] = {
-      waypoints: [{ ...cellCorner(scene, last[0], last[1]), action: MOVE_ACTION, snapped: true }],
+    // Turn first, then go: the turn is made on the spot before the bike moves off. A bike already gone has no turn to make.
+    const rotation = rotationOf(rider.dir);
+    if (match.bikes && (token._source.alpha !== 0) && (token._source.rotation !== rotation)) turns.push({ _id: rider.id, rotation });
+    const corner = cellCorner(scene, rider.x, rider.y);
+    const spaces = (Math.abs(corner.x - token._source.x) + Math.abs(corner.y - token._source.y)) / size;
+    if (spaces < 0.01) continue;
+    longest = Math.max(longest, spaces);
+    instructions[rider.id] = {
+      waypoints: [{ ...corner, action: MOVE_ACTION, snapped: true }],
       method: 'api',
       autoRotate: false,
       showRuler: false,
@@ -430,13 +465,166 @@ async function moveBikes(scene, match, moves) {
 
   const speed = Number(game.settings.get(MODULE_ID, SETTINGS.bikeSpeed)) || 7;
   await scene.moveTokens(instructions, { animation: { movementSpeed: speed }, ...moveOptions() });
-  // The update is in; give the longest ride time to be seen before the result is written.
-  const longest = Math.max(...Object.values(moves).map((move) => move.cells.length));
+  // The update is in; give the longest ride time to be seen before anything more is written.
   const waits = Object.keys(instructions).map((id) => scene.tokens.get(id)?.object?.movementAnimationPromise);
   await Promise.race([
     Promise.all(waits),
     new Promise((resolve) => { setTimeout(resolve, ((longest / speed) * 1000) + 1500); }),
   ]);
+}
+
+/**
+ * Write what has happened in the round so far to the scene, where every client
+ * reads it: the bikes' trails, and the wrecks and evades to show. A wrecked
+ * bike's token is taken off the board; its disc marks the spot.
+ */
+async function publish(scene, match, round, events, rolls) {
+  match.events = events.map((event) => {
+    const rolled = rolls.get(`${event.id}:${event.tick}`);
+    return {
+      ...event,
+      round,
+      ...(rolled ? { roll: { total: rolled.total, dc: rolled.dc, label: rolled.label, degree: rolled.degree, hero: !!rolled.hero } } : {}),
+    };
+  });
+  match.seq = (match.seq ?? 0) + 1;
+  await setMatch(scene, match);
+  const gone = events.filter((event) => event.type === 'wreck').map((event) => event.id)
+    .filter((id) => scene.tokens.has(id) && (scene.tokens.get(id)._source.alpha !== 0));
+  if (gone.length) await scene.updateEmbeddedDocuments('Token', gone.map((id) => ({ _id: id, alpha: 0 })), { animate: false });
+}
+
+/**
+ * What clients are shown of an evade: who, why, how hard, where each turn
+ * would go, and how far through it the rider is.
+ *
+ *   stage   'warn'    the rider has been cut off and has yet to roll
+ *           'rolled'  the check is on the table; `roll` is it
+ *           'choose'  the check was made: stop, left or right
+ *   hero    Hero Points the rider could spend to roll a failed check again; 0 once nothing more can be done
+ *   base, spaces   what the DC is made of: the base, and one for each space the rider still had to cover
+ */
+function evadeNote(match, rider, cause, ctx, check) {
+  return {
+    id: rider.id,
+    tick: ctx.tick,
+    cause: cause.kind,
+    other: cause.kind === 'trail' ? (match.state.riders[cause.rider]?.id ?? null) : (cause.others?.[0] ?? null),
+    dir: rider.dir,
+    ways: ctx.ways ?? null,
+    stage: 'warn',
+    dc: check.dc,
+    base: check.base ?? null,
+    spaces: check.spaces ?? null,
+    label: check.label,
+    roll: null,
+    rolls: 0,
+    hero: 0,
+    deadline: null,
+  };
+}
+
+const rollNote = (result) => ({ total: result.total, dc: result.dc, label: result.label, degree: result.degree });
+
+/**
+ * Wait for whoever drives a rider to answer. With a round timer on, a rider
+ * who does not answer in time gets `fallback`. Resolves to the answer, or to
+ * HALT if the match went away meanwhile.
+ */
+function answerFrom(match, rider, accepts, fallback) {
+  const seconds = (Number(match.state.rules.timer) || 0) > 0 ? EVADE_SECONDS : 0;
+  if (match.evade) match.evade.deadline = seconds ? game.time.serverTime + (seconds * 1000) : null;
+  return new Promise((resolve) => {
+    let clock = null;
+    const done = (value) => {
+      clearTimeout(clock);
+      choosing.delete(rider.id);
+      resolve(value);
+    };
+    choosing.set(rider.id, { accepts, done });
+    if (seconds) clock = setTimeout(() => done(fallback), seconds * 1000);
+  });
+}
+
+/**
+ * A rider has been cut off. Take whoever drives it through the check:
+ *
+ *   1. Collision imminent. Nothing is rolled until the rider asks for the roll.
+ *   2. The check is rolled and shown. A failed check can be rolled again, once,
+ *      for a Hero Point if the rider has one and chooses to spend it.
+ *
+ * Every step is written to the scene so every client shows it. The result is
+ * left on screen: what follows it (a way out to choose, a right of way, or a
+ * wreck) is the engine's to say.
+ * @returns {Promise<false|{passed: boolean, total: number, keepGear: boolean}>}
+ */
+async function askCheck(scene, match, round, rider, cause, ctx, options, rolls, gone) {
+  const actor = scene.tokens.get(rider.id)?.actor ?? null;
+  const note = evadeNote(match, rider, cause, ctx, pilotingDC(actor, options));
+  const key = `${rider.id}:${ctx.tick}`;
+  match.evade = note;
+
+  // 1. The warning, and the roll when it is asked for.
+  let waiting = answerFrom(match, rider, ['roll'], 'roll');
+  await publish(scene, match, round, ctx.events, rolls);
+  if ((await waiting) === HALT) return false;
+  let result = await pilotingCheck(actor, options);
+  rolls.set(key, result);
+  note.roll = rollNote(result);
+  note.rolls = 1;
+  note.stage = 'rolled';
+
+  // 2. A failed check, and a Hero Point to spend: the rider may roll again, once.
+  if ((result.degree < 2) && (heroPoints(actor) > 0)) {
+    note.hero = heroPoints(actor);
+    waiting = answerFrom(match, rider, ['reroll', 'crash'], 'crash');
+    await setMatch(scene, match);
+    const said = await waiting;
+    if (said === HALT) return false;
+    if ((said === 'reroll') && await spendHeroPoint(actor)) {
+      result = await pilotingCheck(actor, options);
+      result.hero = true;
+      rolls.set(key, result);
+      note.roll = { ...rollNote(result), hero: true };
+      note.rolls = 2;
+    }
+  }
+  // The result stands. Let it be read before what it leads to.
+  note.hero = 0;
+  note.deadline = null;
+  note.settled = true;
+  await setMatch(scene, match);
+  await pause(result.degree >= 2 ? ROLL_BEAT.pass : ROLL_BEAT.fail);
+  if (gone()) return false;
+  return { passed: result.degree >= 2, total: result.total, keepGear: result.degree === 3 };
+}
+
+/** A rider has made its check and has to get out of the way: wait for stop, left or right. */
+async function askChoice(scene, match, rider, cause, ctx, rolls, gone) {
+  const result = rolls.get(`${rider.id}:${ctx.tick}`);
+  const note = evadeNote(match, rider, cause, ctx, result ?? { dc: null, label: '' });
+  note.stage = 'choose';
+  note.roll = result ? { ...rollNote(result), hero: !!result.hero } : null;
+  note.rolls = result?.hero ? 2 : 1;
+  note.settled = true;
+  match.evade = note;
+  const waiting = answerFrom(match, rider, EVADE_CHOICES, 'stop');
+  await setMatch(scene, match);
+  const choice = await waiting;
+  if (choice === HALT) return 'stop';
+  match.evade = null;
+  if (!gone()) await setMatch(scene, match);
+  return choice;
+}
+
+/** Take a rider's answer to an evade: 'roll', 'reroll', 'crash', 'stop', 'left' or 'right'. `userId` is who is answering. */
+export function chooseEvade(scene, riderId, choice, userId) {
+  if (!scene || !isPrimaryGM()) return;
+  const waiting = choosing.get(riderId);
+  const rider = getMatch(scene)?.state.riders.find((candidate) => candidate.id === riderId);
+  const user = game.users.get(userId);
+  if (!waiting?.accepts.includes(choice) || !rider || !user || !canDrive(scene, rider, user)) return;
+  waiting.done(choice);
 }
 
 /** Run the round being planned. Riders with no order locked go straight on. */
@@ -446,53 +634,87 @@ export async function runRound(scene) {
   if (!match || (match.state.phase !== 'plan')) return;
   busy = true;
   clearTimeout(timer);
+  const mine = epoch;
+  running = playRound(scene, match, () => mine !== epoch);
   try {
-    const { state } = match;
-    const round = state.round;
-    state.phase = 'run';
-    match.deadline = null;
-    await setMatch(scene, match);
-
-    const rolls = new Map();
-    const { moves, events } = await resolveRound(state, Object.fromEntries(orders), {
-      swerve: async (rider) => {
-        const result = await pilotingCheck(scene.tokens.get(rider.id)?.actor ?? null, {
-          kind: 'swerve',
-          tries: rider.swerved || 0,
-          difficulty: rider.pilot === PILOTS.auto ? rider.difficulty : null,
-        });
-        rolls.set(rider.id, result);
-        return { saved: result.degree >= 2, keepGear: result.degree === 3 };
-      },
-    });
-
-    await moveBikes(scene, match, moves);
-
-    const wrecked = events.filter((event) => event.type === 'wreck').map((event) => event.id)
-      .filter((id) => scene.tokens.has(id));
-    if (wrecked.length) {
-      await scene.updateEmbeddedDocuments('Token', wrecked.map((id) => ({ _id: id, alpha: 0.3 })), { animate: false });
-    }
-
-    const over = endRound(state);
-    match.events = events.map((event) => {
-      const rolled = rolls.get(event.id);
-      return {
-        ...event,
-        round,
-        ...(rolled ? { roll: { total: rolled.total, dc: rolled.dc, label: rolled.label, degree: rolled.degree } } : {}),
-      };
-    });
-    match.seq = (match.seq ?? 0) + 1;
-    match.locked = [];
-    orders.clear();
-
-    await postRound(scene, match, round, rolls);
-    if (over) await setMatch(scene, match);
-    else await beginPlan(scene, match);
+    await running;
   } finally {
     busy = false;
+    running = null;
   }
+}
+
+/**
+ * @param {Scene} scene
+ * @param {object} match
+ * @param {() => boolean} gone   Has the match been ended or replaced since the round began?
+ */
+async function playRound(scene, match, gone) {
+  const { state } = match;
+  const round = state.round;
+  state.phase = 'run';
+  match.deadline = null;
+  match.evade = null;
+  await setMatch(scene, match);
+
+  /** Evade checks rolled this round, by rider and tick. */
+  const rolls = new Map();
+  const actorOf = (rider) => scene.tokens.get(rider.id)?.actor ?? null;
+  const { events } = await resolveRound(state, Object.fromEntries(orders), {
+    check: async (rider, cause, ctx) => {
+      if (gone()) return false;
+      const auto = rider.pilot === PILOTS.auto;
+      // How hard: the more of its move the bike still had to make, the less time its rider had.
+      const options = { kind: 'swerve', spaces: ctx.spaces, difficulty: auto ? rider.difficulty : null };
+      if (auto) {
+        // An autopilot rolls for itself, with nothing put on screen.
+        const result = await pilotingCheck(actorOf(rider), options);
+        rolls.set(`${rider.id}:${ctx.tick}`, result);
+        return { passed: result.degree >= 2, total: result.total, keepGear: result.degree === 3 };
+      }
+      // The bikes ride up to where they have got to, so the rider sees what is coming before anything is rolled.
+      await moveBikes(scene, match);
+      if (gone()) return false;
+      return askCheck(scene, match, round, rider, cause, ctx, options, rolls, gone);
+    },
+    choose: async (rider, cause, ctx) => {
+      if (gone()) return 'stop';
+      if (rider.pilot !== PILOTS.auto) return askChoice(scene, match, rider, cause, ctx, rolls, gone);
+      // An autopilot chooses for itself. Its evade is shown for a beat.
+      await moveBikes(scene, match);
+      if (gone()) return 'stop';
+      const result = rolls.get(`${rider.id}:${ctx.tick}`);
+      match.evade = {
+        ...evadeNote(match, rider, cause, ctx, result ?? { dc: null, label: '' }),
+        stage: 'choose',
+        roll: result ? rollNote(result) : null,
+        auto: true,
+      };
+      await publish(scene, match, round, ctx.events, rolls);
+      await pause(EVADE_BEAT);
+      match.evade = null;
+      return pickEvade(state, rider, ctx);
+    },
+  });
+  if (gone()) return;
+  // A check left on screen (a failed one, or one that won a right of way) goes before the bikes move on.
+  if (match.evade) {
+    match.evade = null;
+    await setMatch(scene, match);
+  }
+
+  await moveBikes(scene, match);
+  if (gone()) return;
+  // The wrecks are shown the moment the bikes arrive; the next round's rolls and the chat can follow.
+  await publish(scene, match, round, events, rolls);
+
+  const over = endRound(state);
+  match.locked = [];
+  orders.clear();
+  await postRound(scene, match, round);
+  if (gone()) return;
+  if (over) await setMatch(scene, match);
+  else await beginPlan(scene, match);
 }
 
 /* -------------------------------------------- */
@@ -503,9 +725,14 @@ function describe(match, event) {
   const name = (id) => match.state.riders.find((rider) => rider.id === id)?.name ?? '?';
   const data = { name: name(event.id), other: event.other ? name(event.other) : '' };
   const cause = event.other === event.id ? 'own' : event.cause;
-  const key = event.type === 'swerve' ? (event.kept ? 'Chat.SwerveClean' : 'Chat.Swerve') : `Chat.Wreck.${cause}`;
+  let key = `Chat.Wreck.${cause}`;
+  if (event.type === 'way') key = `Chat.Way.${event.by}`;
+  else if (event.type === 'swerve') {
+    const how = (event.choice ?? 'stop') === 'stop' ? (event.kept ? 'clean' : 'stop') : event.choice;
+    key = `Chat.Evade.${event.cause === 'head-on' ? 'head-on' : 'trail'}.${how}`;
+  }
   let line = t(key, data);
-  if (event.roll) line += ` ${t('Chat.Roll', event.roll)}`;
+  if (event.roll) line += ` ${t(event.roll.hero ? 'Chat.RollHero' : 'Chat.Roll', event.roll)}`;
   return line;
 }
 
@@ -516,7 +743,7 @@ export function sealedLine(match) {
     .map(([id, rounds]) => `${name(id)} ${rounds}`).join(', ');
 }
 
-async function postRound(scene, match, round, rolls) {
+async function postRound(scene, match, round) {
   if (!game.settings.get(MODULE_ID, SETTINGS.chatLog)) return;
   const lines = match.events.map((event) => `<li>${foundry.utils.escapeHTML(describe(match, event))}</li>`);
   if (match.state.phase === 'over') {

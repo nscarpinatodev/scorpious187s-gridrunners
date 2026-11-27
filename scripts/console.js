@@ -91,6 +91,11 @@ export class RiderConsole extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     });
 
+    // The round is held while a rider who has been cut off chooses what to do.
+    const evader = match.evade && !match.evade.auto ? state.riders.find((entry) => entry.id === match.evade.id) : null;
+    const evading = evader && (state.phase === 'run')
+      ? t(match.evade.stage === 'choose' ? 'Console.Evading' : 'Console.AboutToCrash', { name: evader.name }) : null;
+
     let me = null;
     let status;
     if (rider) {
@@ -137,11 +142,11 @@ export class RiderConsole extends HandlebarsApplicationMixin(ApplicationV2) {
         canSurgeUp: planning && (draft.surge < (rider.surge || 0)),
         lockLabel: t(crash ? 'Console.LockAnyway' : locked ? 'Console.Change' : 'Console.Lock'),
       };
-      if (!planning) status = t('Console.Moving');
+      if (!planning) status = evading ?? t('Console.Moving');
       else if (crash) status = t('Console.Crash');
       else if (locked) status = t('Console.Waiting');
       else status = t('Console.Pick', { name: rider.name });
-    } else if (!planning && !over) status = t('Console.Moving');
+    } else if (!planning && !over) status = evading ?? t('Console.Moving');
     else if (isGM) status = t('Console.PickRider');
     else status = t(state.riders.some((entry) => canDrive(scene, entry)) ? 'Console.Out' : 'Console.Watching');
 

@@ -13,9 +13,9 @@ export const FLAGS = Object.freeze({
 export const SETTINGS = Object.freeze({
   /** Spaces a second the bikes travel when a round runs. */
   bikeSpeed: 'bikeSpeed',
-  /** The number a swerve roll has to reach; 0 leaves it to the game system. */
+  /** The number a piloting check has to reach; 0 leaves it to the game system. */
   swerveDC: 'swerveDC',
-  /** Post each round's wrecks and swerves to chat. */
+  /** Post each round's wrecks and evades to chat. */
   chatLog: 'chatLog',
   /** The last match setup the GM used, so the next one starts from it. */
   lastSetup: 'lastSetup',
@@ -67,4 +67,10 @@ export const MESSAGES = Object.freeze({
   unlock: 'unlock',
   /** GM to everyone: `{sceneId, events, round}`, what just happened, for effects. */
   events: 'events',
+  /**
+   * Player to GM: `{sceneId, riderId, choice}`, a rider's answer to an evade. 'roll' rolls the check; after a
+   * failed one, 'reroll' spends a Hero Point on another and 'crash' lets it stand; after a made one, 'stop',
+   * 'left' or 'right' is the way out.
+   */
+  evade: 'evade',
 });

@@ -1,8 +1,8 @@
 /**
  * Gridrunners rules engine.
  *
- * Pure: no Foundry globals, nothing asynchronous except the swerve roll the
- * caller supplies. The whole match is one plain object that survives a trip
+ * Pure: no Foundry globals, nothing asynchronous except the evade check and
+ * choice the caller supplies. The whole match is one plain object that survives a trip
  * through JSON, so it can live in a scene flag and be checked under Node
  * (see tools/check.mjs).
  *
@@ -27,8 +27,10 @@ export const DEFAULT_RULES = Object.freeze({
   /** Seconds a round waits for orders; 0 waits for ever. */
   timer: 30,
   /**
-   * May a rider roll to swerve out of a crash? 'off', 'once' (one try a match)
-   * or 'many' (a try at every crash; the caller makes each one harder).
+   * May a rider roll to evade when another bike cuts it off? 'off', 'once'
+   * (one try a match) or 'many' (a try every time). Only something another
+   * bike did this round can be evaded: see `resolveRound`. The key is `swerve`
+   * because that is what matches already saved call it.
    */
   swerve: 'many',
   /** Is a piloting check rolled for every rider at the start of each round, for spare spaces? */
@@ -83,10 +85,12 @@ export function createMatch({ cols, rows, blocked = [], walls = [], riders, rule
       maxGear: rider.maxGear ?? 3,
       energy: rider.energy ?? 3,
       maxEnergy: rider.energy ?? 3,
-      /** Swerves tried so far this match. */
+      /** Evade checks rolled so far this match. */
       swerved: 0,
       /** Spare spaces this round's piloting check gave: the rider may use any of them. */
       surge: 0,
+      /** Spaces the rider set out to cover in the round before this one: how fast it was going. */
+      last: 0,
       alive: true,
       pilot: rider.pilot ?? 'player',
       difficulty: rider.difficulty ?? 'normal',
@@ -102,7 +106,7 @@ export function swerveRule(state) {
   return ['once', 'many'].includes(rule) ? rule : 'off';
 }
 
-/** May this rider still try to swerve out of a crash? */
+/** May this rider still roll to evade? */
 export function canSwerve(state, rider) {
   const rule = swerveRule(state);
   return (rule === 'many') || ((rule === 'once') && !(rider.swerved > 0));
@@ -223,31 +227,104 @@ export function reachCells(state, rider, board = boardOf(state)) {
 /*  Running a round                             */
 /* -------------------------------------------- */
 
+/** The two ways a bike can turn out of trouble, with the steer each is. */
+export const EVADE_TURNS = Object.freeze({ left: -1, right: 1 });
+
+/**
+ * Where a turn would take a bike over the spaces it has left, on a board as
+ * it stands. `cells` are the spaces in order; `hit` is the index of the one
+ * that cannot be entered, or -1 if the whole run is clear.
+ */
+function runFrom(board, rider, dir, spaces) {
+  const [dx, dy] = DIRS[dir];
+  const cells = [];
+  let { x, y } = rider;
+  for (let step = 0; step < spaces; step++) {
+    const cause = obstacle(board, x, y, dir);
+    x += dx;
+    y += dy;
+    cells.push([x, y]);
+    if (cause) return { dir, cells, hit: step };
+  }
+  return { dir, cells, hit: -1 };
+}
+
 /**
  * Run one round. Every living rider moves one space per tick for as many
  * ticks as it has spaces to cover, and each tick is judged against the board
  * as it stood when the tick began.
  *
- * Mutates `state`. The caller decides when the round counter moves on (see
- * `endRound`).
+ * Evading. A rider is committed to its move, so a wall, a barrier or a trail
+ * that was there when the round began is the rider's own doing and simply
+ * wrecks the bike. What a rider could not have seen is what another bike does
+ * in the same round, and that is what can be evaded:
+ *
+ *   Cut off   A trail laid across the rider's path since the round began. The
+ *             rider makes a check. Made, it picks a way out: stop where it
+ *             is, or turn left or right and finish its move that way. Failed,
+ *             it wrecks.
+ *
+ *   Head-on   Two bikes (or more) after the same open space on the same tick.
+ *             The bike going fastest this round gets there first: it has the
+ *             right of way, makes no check and rides through. Every other
+ *             bike makes a check; made, it picks a way out, and failed, it
+ *             wrecks, whatever the others do, because it cannot know what
+ *             they will do.
+ *             If the fastest are going the same speed, nobody gets there
+ *             first and all of them check. If only one makes it, it picks a
+ *             way out. If more than one does, one of them has the right of
+ *             way and rides through, and the rest pick a way out: the one
+ *             that was going faster the round before, or failing that the
+ *             one with the higher check, or failing that a roll-off.
+ *
+ * How hard a check is, is the caller's business. What it is given to work it
+ * out is `spaces`: the spaces the rider still had to cover when it was cut
+ * off, which is the spaces it set out to cover less the clear ones it got.
+ * The more of its move was still to come, the less time it had to react.
+ *
+ * A turn is only on offer if the space beside the bike is free this tick.
+ *
+ * Mutates `state`, tick by tick: when `check` or `choose` is called the riders
+ * are where they have got to so far. The caller decides when the round counter
+ * moves on (see `endRound`).
  *
  * @param {object} state
  * @param {Record<string, object>} orders   Order by rider id; missing ones get `defaultOrder`.
  * @param {object} [options]
- * @param {(rider: object, cause: object) => boolean|object|Promise<boolean|object>} [options.swerve]
- *   Asked when a rider who may still swerve is about to wreck. True, or
- *   `{saved: true}`, saves it: the bike stops where it is and drops to first
- *   gear. `{saved: true, keepGear: true}` saves it without the drop.
- *   `rider.swerved` says how many tries it has had before this one.
+ * @param {(rider: object, cause: object, ctx: object) => boolean|object|Promise<boolean|object>} [options.check]
+ *   A rider who may still evade has been cut off: does it make its check?
+ *   `cause` is `{kind: 'trail', rider}` or `{kind: 'head-on', others}`. `ctx`
+ *   is `{tick, spaces, speed, events}`: the spaces it still has to cover, the
+ *   spaces it set out to cover, and what has happened in the round so far.
+ *   Answer false, true, or `{passed, total, keepGear}`: `total` is what the
+ *   check came to, used to settle a right of way; `keepGear` lets a stop keep
+ *   its gear. `rider.swerved` says how many checks it has had before.
+ *   Without it nobody evades.
+ * @param {(rider: object, cause: object, ctx: object) => string|Promise<string>} [options.choose]
+ *   A rider has made its check and has to get out of the way. `ctx` is
+ *   `{tick, spaces, ways: {left, right}, events}`: for each turn either null
+ *   (not open) or `{dir, cells, hit}`, where the turn would take the bike on
+ *   the board as it stands. Answer 'stop', 'left' or 'right'; a turn that is
+ *   not open is a stop, and so is having nobody to ask. A stop drops the bike
+ *   to first gear unless the check said `keepGear`; a turn keeps its gear.
+ * @param {() => number} [options.rng]   For the roll-off.
  * @returns {Promise<{moves: object, events: object[], ticks: number}>}
- *   `moves[id]` is `{from, dir, cells}`: the spaces actually entered.
- *   `events` are `{type: 'wreck'|'swerve', tick, id, cause, other?, at}` in order.
+ *   `moves[id]` is `{from, dir, cells}`: the spaces actually entered (`dir` is
+ *   the heading the bike set off in). `events`, in order, are
+ *   `{type: 'wreck', tick, id, cause, other?, at, rolled}`,
+ *   `{type: 'swerve', tick, id, cause, other?, at, choice, kept}` for a made
+ *   evade, and `{type: 'way', tick, id, by}` for a bike given the right of way
+ *   in a head-on, `by` being 'speed', 'last', 'roll' or 'rolloff'.
  */
-export async function resolveRound(state, orders = {}, { swerve = null } = {}) {
+export async function resolveRound(state, orders = {}, { check = null, choose = null, rng = Math.random } = {}) {
   const board = boardOf(state);
   const moves = {};
   const events = [];
   const left = new Map();
+  /** Spaces each rider set out to cover this round. */
+  const speed = new Map();
+  /** Spaces entered since the round began: a trail found there was not there to be seen. */
+  const fresh = new Set();
   const live = state.riders.filter((rider) => rider.alive);
 
   for (const rider of live) {
@@ -256,6 +333,7 @@ export async function resolveRound(state, orders = {}, { swerve = null } = {}) {
     rider.gear = order.gear;
     if (order.boost) rider.energy -= 1;
     left.set(rider, orderSpaces(order));
+    speed.set(rider, orderSpaces(order));
     moves[rider.id] = { from: [rider.x, rider.y], dir: rider.dir, cells: [], boost: order.boost, surge: order.surge };
   }
 
@@ -280,41 +358,114 @@ export async function resolveRound(state, orders = {}, { swerve = null } = {}) {
       if (!wanting.has(cell)) wanting.set(cell, []);
       wanting.get(cell).push(plan);
     }
-    for (const group of wanting.values()) {
-      if (group.length > 1) for (const plan of group) plan.cause = { kind: 'head-on' };
+    const headOns = [...wanting.values()].filter((group) => group.length > 1);
+    for (const group of headOns) {
+      for (const plan of group) {
+        plan.cause = { kind: 'head-on', others: group.filter((other) => other !== plan).map((other) => other.rider.id) };
+      }
     }
 
-    // Anyone about to wreck who can still swerve gets the roll.
-    for (const plan of plans) {
-      if (!plan.cause || !swerve || !canSwerve(state, plan.rider)) continue;
-      const answer = await swerve(plan.rider, plan.cause);
-      plan.rider.swerved = (plan.rider.swerved || 0) + 1;
+    /** Spaces evading bikes have turned into this tick: not open to the next one. */
+    const turnedInto = new Set();
+    const mayCheck = (plan) => !!check && canSwerve(state, plan.rider);
+    const runCheck = async (plan) => {
+      const { rider } = plan;
+      const answer = await check(rider, plan.cause, { tick, spaces: left.get(rider), speed: speed.get(rider), events });
+      rider.swerved = (rider.swerved || 0) + 1;
       plan.rolled = true;
-      plan.saved = (answer === true) || !!answer?.saved;
-      plan.keepGear = plan.saved && !!answer?.keepGear;
+      plan.passed = (answer === true) || !!answer?.passed;
+      plan.total = Number(answer?.total) || 0;
+      plan.keepGear = !!answer?.keepGear;
+    };
+    const runChoice = async (plan) => {
+      const { rider } = plan;
+      const ways = {};
+      for (const [name, steer] of Object.entries(EVADE_TURNS)) {
+        const dir = (rider.dir + steer + 4) % 4;
+        const cell = ((rider.y + DIRS[dir][1]) * state.cols) + rider.x + DIRS[dir][0];
+        const open = !obstacle(board, rider.x, rider.y, dir) && !wanting.has(cell) && !turnedInto.has(cell);
+        ways[name] = open ? runFrom(board, rider, dir, left.get(rider)) : null;
+      }
+      const said = choose ? await choose(rider, plan.cause, { tick, spaces: left.get(rider), ways, events }) : 'stop';
+      plan.saved = true;
+      plan.choice = ways[said] ? said : 'stop';
+      plan.was = plan.cause.kind;
+      plan.other = plan.cause.kind === 'trail' ? state.riders[plan.cause.rider].id : plan.cause.others?.[0];
+      if (plan.choice === 'stop') return;
+      plan.turn = ways[plan.choice].dir;
+      plan.tx = rider.x + DIRS[plan.turn][0];
+      plan.ty = rider.y + DIRS[plan.turn][1];
+      turnedInto.add(cellOf(plan));
+    };
+
+    // Cut off by a trail another bike has laid since the round began: one check, and a way out if it is made.
+    for (const plan of plans) {
+      const cutOff = (plan.cause?.kind === 'trail') && (state.riders[plan.cause.rider] !== plan.rider) && fresh.has(cellOf(plan));
+      if (!cutOff || !mayCheck(plan)) continue;
+      await runCheck(plan);
+      if (plan.passed) await runChoice(plan);
     }
-    // A head-on needs two: if all but one pulled up, the one left goes through.
-    for (const group of wanting.values()) {
-      if (group.length < 2) continue;
-      const coming = group.filter((plan) => !plan.saved);
-      if (coming.length === 1) coming[0].cause = null;
+
+    // Head-ons: the bike that gets there first rides through, and the rest have to get out of its way.
+    for (const group of headOns) {
+      const fastest = Math.max(...group.map((plan) => speed.get(plan.rider)));
+      const leaders = group.filter((plan) => speed.get(plan.rider) === fastest);
+      let through = leaders.length === 1 ? leaders[0] : null;
+      let by = 'speed';
+      for (const plan of group) if ((plan !== through) && mayCheck(plan)) await runCheck(plan);
+      let evading = group.filter((plan) => plan.passed);
+
+      // Nobody got there first, and more than one bike kept control: one of them has the right of way.
+      if (!through && (evading.length > 1)) {
+        const rank = (plan) => [speed.get(plan.rider), plan.rider.last || 0, plan.total];
+        const compare = (a, b) => {
+          const [x, y] = [rank(a), rank(b)];
+          const at = x.findIndex((value, index) => value !== y[index]);
+          return at < 0 ? 0 : y[at] - x[at];
+        };
+        evading.sort(compare);
+        const level = evading.filter((plan) => compare(plan, evading[0]) === 0);
+        if (level.length > 1) {
+          through = level[Math.floor(rng() * level.length)];
+          by = 'rolloff';
+        } else {
+          through = evading[0];
+          const [x, y] = [rank(evading[0]), rank(evading[1])];
+          by = ['speed', 'last', 'roll'][x.findIndex((value, index) => value !== y[index])];
+        }
+        evading = evading.filter((plan) => plan !== through);
+      }
+      if (through) {
+        through.cause = null;
+        events.push({ type: 'way', tick, id: through.rider.id, by });
+      }
+      for (const plan of evading) await runChoice(plan);
     }
 
     for (const plan of plans) {
       const { rider } = plan;
       left.set(rider, left.get(rider) - 1);
-      const at = [(rider.x + plan.tx) / 2, (rider.y + plan.ty) / 2];
-      const other = plan.cause?.kind === 'trail' ? state.riders[plan.cause.rider].id : undefined;
 
-      if (plan.cause && plan.saved) {
-        left.set(rider, 0);
-        if (!plan.keepGear) rider.gear = 1;
+      if (plan.saved) {
         events.push({
-          type: 'swerve', tick, id: rider.id, cause: plan.cause.kind, other, at: [rider.x, rider.y], kept: !!plan.keepGear,
+          type: 'swerve',
+          tick,
+          id: rider.id,
+          cause: plan.was,
+          other: plan.other,
+          at: [rider.x, rider.y],
+          choice: plan.choice,
+          kept: (plan.choice !== 'stop') || plan.keepGear,
         });
-        continue;
-      }
-      if (plan.cause) {
+        if (plan.choice === 'stop') {
+          left.set(rider, 0);
+          if (!plan.keepGear) rider.gear = 1;
+          continue;
+        }
+        rider.dir = plan.turn;
+      } else if (plan.cause) {
+        const at = [(rider.x + plan.tx) / 2, (rider.y + plan.ty) / 2];
+        const other = plan.cause.kind === 'trail' ? state.riders[plan.cause.rider].id : plan.cause.others?.[0];
         rider.alive = false;
         left.set(rider, 0);
         events.push({ type: 'wreck', tick, id: rider.id, cause: plan.cause.kind, other, at, rolled: !!plan.rolled });
@@ -324,6 +475,7 @@ export async function resolveRound(state, orders = {}, { swerve = null } = {}) {
       rider.y = plan.ty;
       rider.path.push([rider.x, rider.y]);
       board.cells[cellOf(plan)] = state.riders.indexOf(rider);
+      fresh.add(cellOf(plan));
       moves[rider.id].cells.push([rider.x, rider.y]);
       if (state.rules.trail > 0) {
         while (rider.path.length > state.rules.trail + 1) {
@@ -342,8 +494,12 @@ export async function resolveRound(state, orders = {}, { swerve = null } = {}) {
     }
   }
 
-  // Spare spaces are for the round they were rolled for.
-  for (const rider of state.riders) rider.surge = 0;
+  for (const rider of state.riders) {
+    // Spare spaces are for the round they were rolled for.
+    rider.surge = 0;
+    // How fast it was going, for a right of way next round.
+    if (speed.has(rider)) rider.last = speed.get(rider);
+  }
   return { moves, events, ticks };
 }
 
@@ -681,6 +837,48 @@ export function autopilot(state, rider, { rng = Math.random, difficulty } = {}) 
   each(false);
   const cornered = (best === null) || (bestScore < -250);
   if ((rider.energy > 0) && (cornered || ((skill.boost === 'smart') && (bestScore < 25)))) each(true);
-  // Nothing is safe: slow down and hope for a swerve.
+  // Nothing is safe: slow down and hope.
   return best ?? { steer: 0, gear: gears[0], boost: false, surge: 0 };
+}
+
+/**
+ * What an autopilot does with an evade it has made: stop, or one of the turns
+ * open to it. It takes whichever leaves it the most floor, and will not turn
+ * into something it can see.
+ *
+ * @param {object} state    As it stands mid-round, when `choose` is asked
+ * @param {object} rider
+ * @param {{ways: {left: object|null, right: object|null}}} ctx   What `choose` was given
+ * @param {object} [options]
+ * @param {() => number} [options.rng]
+ * @param {string} [options.difficulty]
+ * @returns {'stop'|'left'|'right'}
+ */
+export function pickEvade(state, rider, ctx, { rng = Math.random, difficulty } = {}) {
+  const skill = SKILL[difficulty ?? rider.difficulty] ?? SKILL.normal;
+  const board = boardOf(state);
+  const riderIndex = state.riders.indexOf(rider);
+
+  // Stopped, the bike is in first gear next round and has to turn: is either side open?
+  const stopped = { ...rider, gear: 1 };
+  const canGoOn = [-1, 1].some((steer) => planCells(state, stopped, { steer, gear: 1 }, board).hit < 0);
+  let best = 'stop';
+  let bestScore = (skill.territory * territory(state, board, riderIndex, [[rider.x, rider.y]]))
+    + (rng() * skill.noise) - (canGoOn ? 0 : 500);
+
+  for (const name of Object.keys(EVADE_TURNS)) {
+    const way = ctx?.ways?.[name];
+    if (!way) continue;
+    let score;
+    if (way.hit >= 0) score = -1000;
+    else {
+      score = (skill.territory * territory(state, board, riderIndex, way.cells)) + (rng() * skill.noise);
+      if (!hasWayOn(state, board, riderIndex, rider, { gear: rider.gear }, way)) score -= 500;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = name;
+    }
+  }
+  return best;
 }

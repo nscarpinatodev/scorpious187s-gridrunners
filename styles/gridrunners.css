@@ -163,6 +163,194 @@
 .gridrunners-chat h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
 .gridrunners-chat ul { margin: 0; padding-left: 1.2em; }
 
+/* ---------- evade ---------- */
+#gridrunners-evade {
+  --gr-line: var(--sfh-hot, #3fd8ff);
+  --gr-text: #dbe9f2;
+  --gr-dim: #7f97a8;
+  --gr-bad: var(--sfh-bad, #ff5a4a);
+  --rider: #f2f6ff;
+  position: fixed;
+  left: 50%;
+  bottom: 118px;
+  z-index: 94;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px 20px 14px;
+  text-align: center;
+  color: var(--gr-text);
+  font-family: "Signika", ui-sans-serif, sans-serif;
+  background: rgb(3 6 12 / 92%);
+  border-top: 1px solid var(--rider);
+  border-bottom: 1px solid var(--rider);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--rider) 35%, transparent), 0 10px 30px rgb(0 0 0 / 60%);
+  animation: gr-evade-in 0.18s ease-out both;
+}
+#gridrunners-evade.watching { width: auto; max-width: calc(100vw - 32px); padding: 10px 20px; gap: 4px; }
+#gridrunners-evade p,
+#gridrunners-evade h2 { margin: 0; padding: 0; border: 0; }
+#gridrunners-evade .gr-evade-kicker {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  text-transform: uppercase;
+  color: var(--rider);
+}
+#gridrunners-evade .gr-evade-title {
+  font-family: "Bruno Ace", "Signika", ui-sans-serif, sans-serif;
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-transform: uppercase;
+  color: #f4fbff;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--rider) 80%, transparent);
+}
+#gridrunners-evade .gr-evade-note { font-size: 13px; color: var(--gr-text); }
+#gridrunners-evade .gr-evade-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  grid-template-rows: repeat(3, 50px);
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+#gridrunners-evade .gr-evade-way {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--rider);
+  border-radius: 2px;
+  color: var(--rider);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#gridrunners-evade .gr-evade-way i { font-size: 16px; }
+#gridrunners-evade .gr-evade-way.stop { border-color: #f4fbff; color: #f4fbff; }
+#gridrunners-evade .gr-evade-way:hover:not(:disabled) { background: color-mix(in srgb, var(--rider) 20%, transparent); }
+#gridrunners-evade .gr-evade-way.on { background: var(--rider); color: #04090f; }
+#gridrunners-evade .gr-evade-way.stop.on { background: #f4fbff; }
+#gridrunners-evade .gr-evade-way:disabled { opacity: 0.35; cursor: default; border-style: dashed; }
+#gridrunners-evade .gr-evade-way:focus-visible { outline: 2px solid var(--sfh-acc, #ff9a2e); outline-offset: 2px; }
+#gridrunners-evade .gr-evade-ahead {
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: var(--gr-bad);
+  border: 1px dashed color-mix(in srgb, var(--gr-bad) 60%, transparent);
+  border-radius: 2px;
+}
+#gridrunners-evade .gr-evade-against { font-size: 11px; color: var(--gr-dim); }
+#gridrunners-evade .gr-evade-clock {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  font-size: 18px;
+  color: #f4fbff;
+  font-variant-numeric: tabular-nums;
+}
+#gridrunners-evade.still { animation: none; }
+
+/* The warning and the roll: the frame goes red until the check is made. */
+#gridrunners-evade.alarm {
+  border-color: var(--gr-bad);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--gr-bad) 45%, transparent), 0 10px 30px rgb(0 0 0 / 60%);
+}
+#gridrunners-evade.alarm { width: min(440px, calc(100vw - 32px)); }
+#gridrunners-evade.alarm .gr-evade-title {
+  font-size: clamp(16px, 5vw, 23px);
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+  white-space: nowrap;
+  color: #fff3f1;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--gr-bad) 90%, transparent);
+  animation: gr-evade-alarm 0.9s ease-in-out infinite;
+}
+#gridrunners-evade.alarm.passed {
+  border-color: var(--rider);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--rider) 35%, transparent), 0 10px 30px rgb(0 0 0 / 60%);
+}
+#gridrunners-evade.alarm.passed .gr-evade-title { animation: none; opacity: 0.55; }
+#gridrunners-evade .gr-evade-roll {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  margin: 4px 0 2px;
+  padding: 0 16px;
+  border: 1px solid #f4fbff;
+  border-radius: 2px;
+  background: #f4fbff;
+  color: #04090f;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#gridrunners-evade .gr-evade-roll i { font-size: 20px; }
+#gridrunners-evade .gr-evade-roll b {
+  font-family: "Bruno Ace", "Signika", ui-sans-serif, sans-serif;
+  font-weight: 400;
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+#gridrunners-evade .gr-evade-roll:hover:not(:disabled) { box-shadow: 0 0 18px rgb(244 251 255 / 60%); }
+#gridrunners-evade .gr-evade-roll:focus-visible,
+#gridrunners-evade .gr-evade-crash:focus-visible { outline: 2px solid var(--sfh-acc, #ff9a2e); outline-offset: 2px; }
+#gridrunners-evade .gr-evade-roll:disabled { cursor: default; }
+#gridrunners-evade .gr-evade-roll.on { opacity: 0.6; }
+/* The result is written on the button: red and its words red for a failed check. */
+#gridrunners-evade .gr-evade-roll.fail {
+  border-color: var(--gr-bad);
+  background: color-mix(in srgb, var(--gr-bad) 22%, transparent);
+  color: var(--gr-bad);
+}
+#gridrunners-evade .gr-evade-roll.pass {
+  border-color: var(--rider);
+  background: color-mix(in srgb, var(--rider) 22%, transparent);
+  color: var(--rider);
+}
+/* A Hero Point to spend: the button flashes to say it can be clicked again. */
+#gridrunners-evade .gr-evade-roll.flash { animation: gr-evade-flash 0.7s ease-in-out infinite; }
+#gridrunners-evade .gr-evade-hero { font-size: 13px; font-weight: 700; color: #f4fbff; }
+#gridrunners-evade .gr-evade-crash {
+  all: unset;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gr-dim);
+  text-decoration: underline;
+  cursor: pointer;
+}
+#gridrunners-evade .gr-evade-crash:hover { color: var(--gr-bad); }
+#gridrunners-evade.watching.failed .gr-evade-note { color: var(--gr-bad); }
+@keyframes gr-evade-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes gr-evade-alarm { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes gr-evade-flash {
+  0%, 100% { background: color-mix(in srgb, var(--gr-bad) 22%, transparent); box-shadow: none; }
+  50% { background: color-mix(in srgb, var(--gr-bad) 55%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--gr-bad) 80%, transparent); color: #fff3f1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gridrunners-evade, #gridrunners-evade * { animation: none !important; }
+}
+
 /* ---------- game over ---------- */
 #gridrunners-gameover {
   --gr-line: var(--sfh-hot, #3fd8ff);
