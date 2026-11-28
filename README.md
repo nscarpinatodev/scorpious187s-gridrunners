@@ -6,6 +6,8 @@ Written with Starfinder 2e in mind: a rider's Piloting skill gives them spare sp
 
 For Foundry VTT v14. Requires [Scorpious187's Module Library](https://github.com/nscarpinatodev/scorpious187s-lib).
 
+**Running the game? Read the [Gamemaster's Guide](docs/gm-guide.md):** setup, every option and setting, how a round is played, and the rules, with pictures.
+
 ![A match in progress](docs/screenshots/03-mid-match.jpg)
 
 ## How a round goes
@@ -73,6 +75,8 @@ The module's own GM riders have no sheet. They roll +3, +6 or +9 against DC 15 b
 The DCs in the table are for the speed check at the start of each round, and are the same for every rider whatever their level. An evade check does not use them: it is against 15 (14 in D&D 5e, 10 where no sheet is read) plus the spaces still to cover, as above. A world setting replaces the table's DC, and the 15, with a number of your choosing. With "Sheets set the bikes" off, every bike has 3 boost charges. The GM can set any rider's charges and top gear by hand in setup.
 
 ## Running a match
+
+The [Gamemaster's Guide](docs/gm-guide.md) goes through all of this step by step. In short:
 
 Open **Gridrunners** from the token controls (the motorcycle button). Setup always works on an arena scene. If you open it while looking at any other scene, you are taken to the arena you last used, and if the world has no arena yet one is built for you. Only your own view changes; the scene you were on, and the one your players are on, are left alone.
 
