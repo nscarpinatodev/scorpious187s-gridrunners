@@ -3,7 +3,7 @@
  * Foundry VTT v14.
  */
 
-import { MODULE_ID, LIB_ID, SETTINGS, MOVE_ACTION, MESSAGES } from './constants.js';
+import { MODULE_ID, SETTINGS, MOVE_ACTION, MESSAGES } from './constants.js';
 import { getMatch, getArena, canDrive } from './state.js';
 import {
   request, gmSocketHandlers, setSocket, recover,
@@ -16,6 +16,7 @@ import { registerBikeSounds, preloadBikeSound, BIKE_SOUNDS } from './sounds.js';
 import { announceGameOver, showGameOver, hideGameOver } from './gameover.js';
 import { refreshEvade, hideEvade, evadeKey, evadeConfirm } from './evade.js';
 import { log, guarded } from './logger.js';
+import { makeSocketRouter } from './lib.js';
 
 /* -------------------------------------------- */
 /*  Settings and keys                           */
@@ -189,9 +190,7 @@ Hooks.once('init', () => {
 });
 
 Hooks.once('ready', () => {
-  const makeRouter = game.modules.get(LIB_ID)?.api?.utils?.makeSocketRouter;
-  if (makeRouter) setSocket(makeRouter(MODULE_ID, { gm: gmSocketHandlers }));
-  else log.warn(`${LIB_ID} is not active: players cannot send their moves to the GM`);
+  setSocket(makeSocketRouter(MODULE_ID, { gm: gmSocketHandlers }));
   if (canvas.ready) recover(canvas.scene).catch((err) => log.error('could not pick the match back up', err));
   preloadBikeSound();
   log.info('Ready');
