@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Logging, the choice of which GM runs the match, and messages between clients now use Scorpious187's Module Library in place of this module's own copies. The game plays as before.
+- Requires Scorpious187's Module Library 0.4.0. Foundry offers to update it with this module.
+
+Checked with the module's own scripts. Not yet run in Foundry.
+
 ## 0.2.0
 
 - Evade checks replace swerve checks. A rider no longer rolls to save themselves from any crash: a wall, a barrier or a trail that was there when the round began wrecks the bike, and a bike that has boxed itself in gets no roll. The Piloting check is for being cut off: another bike lays a trail across the rider's path during the round, or comes for the same space.
